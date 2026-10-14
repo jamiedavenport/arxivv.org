@@ -19,15 +19,16 @@ Later requests are served from storage and cache.
 
 ## Choosing behaviour
 
-| Option | Header                  | Query     | Applies to                      | Effect                                                                              |
-| ------ | ----------------------- | --------- | ------------------------------- | ----------------------------------------------------------------------------------- |
-| Wait   | `Prefer: wait=N`        | `?wait=N` | `.json` and `outline.json` only | Wait up to `N` seconds (max 60) for inferred fields. Returns whatever is ready then |
-| Async  | `Prefer: respond-async` | `?async`  | Every paper route except assets | If the tree is not built yet, start the build and return `202 Accepted`             |
+| Option | Header                  | Query     | Applies to                                     | Effect                                                                              |
+| ------ | ----------------------- | --------- | ---------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Wait   | `Prefer: wait=N`        | `?wait=N` | `.json` and `outline.json` only                | Wait up to `N` seconds (max 60) for inferred fields. Returns whatever is ready then |
+| Async  | `Prefer: respond-async` | `?async`  | Paper routes except assets and `metadata.json` | If the tree is not built yet, start the build and return `202 Accepted`             |
 
 - Query parameters exist for agents that can only fetch plain URLs. They behave like the header.
 - `?async` needs no value; `?async=0`, `false` or `no` turn it off.
 - `N` must be a non-negative integer; larger values are capped at 60. A header value overrides the query value.
 - On other routes `wait` is ignored: no `Preference-Applied`, normal caching.
+- `metadata.json` ignores `Prefer` entirely. It never builds and never waits; it returns what exists now.
 
 ## Wait
 

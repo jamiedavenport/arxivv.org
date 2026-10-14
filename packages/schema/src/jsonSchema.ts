@@ -1,6 +1,6 @@
 import type { JsonSchema } from "effect";
 import { Schema } from "effect";
-import { FiguresJson, Outline, PaperJson, Problem, ReferencesJson } from "./api.ts";
+import { FiguresJson, MetadataJson, Outline, PaperJson, Problem, ReferencesJson } from "./api.ts";
 import { InferredFields } from "./stored.ts";
 
 export interface JsonSchemaDocument extends JsonSchema.JsonSchema {
@@ -46,6 +46,9 @@ const memo = (schema: Schema.Top): JsonSchemaDocument => {
 export const jsonSchemas = {
   get paper() {
     return memo(PaperJson);
+  },
+  get metadata() {
+    return memo(MetadataJson);
   },
   get outline() {
     return memo(Outline);

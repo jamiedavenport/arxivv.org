@@ -264,6 +264,72 @@
         }
       }
     },
+    "/{idv}/metadata.json": {
+      "get": {
+        "operationId": "getMetadata",
+        "tags": ["Parts"],
+        "summary": "Paper metadata",
+        "description": "arXiv metadata and URLs without building the paper. `build` and `inferred` are present only once the tree has been built; this endpoint never triggers a build and ignores `Prefer`.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Idv"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Arxivv-Schema": {
+                "$ref": "#/components/headers/X-Arxivv-Schema"
+              },
+              "X-Arxivv-Version": {
+                "$ref": "#/components/headers/X-Arxivv-Version"
+              },
+              "X-Arxivv-Quality": {
+                "$ref": "#/components/headers/X-Arxivv-Quality"
+              },
+              "X-Arxivv-Source": {
+                "$ref": "#/components/headers/X-Arxivv-Source"
+              },
+              "Link": {
+                "$ref": "#/components/headers/Link"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Cache-Tag": {
+                "$ref": "#/components/headers/Cache-Tag"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/Vary"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetadataJson"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidId"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "$ref": "#/components/responses/Upstream"
+          }
+        }
+      }
+    },
     "/{idv}/outline.json": {
       "get": {
         "operationId": "getOutline",
@@ -851,7 +917,7 @@
         "example": "</1706.03762v7.md>; rel=\"canonical\""
       },
       "Cache-Control": {
-        "description": "`public, max-age=31536000, immutable` for versioned URLs; `public, max-age=3600, stale-while-revalidate=86400` for unversioned URLs (assets included); `public, max-age=30` only on `.json` and `outline.json` while inferred fields are pending or failed; `no-store` when a preference was applied.",
+        "description": "`public, max-age=31536000, immutable` for versioned URLs; `public, max-age=3600, stale-while-revalidate=86400` for unversioned URLs (assets included); `public, max-age=30` only on `.json`, `outline.json` and `metadata.json` while inferred fields are pending or failed (and on `metadata.json` before the tree is built); `no-store` when a preference was applied.",
         "schema": {
           "type": "string"
         },
@@ -2113,6 +2179,98 @@
         ],
         "additionalProperties": true,
         "description": "Full paper: `/{idv}.json`"
+      },
+      "MetadataJson": {
+        "type": "object",
+        "properties": {
+          "schema": {
+            "type": "number",
+            "enum": [1],
+            "description": "Major schema version"
+          },
+          "id": {
+            "$ref": "#/components/schemas/PaperId"
+          },
+          "version": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "latestVersion": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "idv": {
+            "$ref": "#/components/schemas/Idv"
+          },
+          "urls": {
+            "type": "object",
+            "properties": {
+              "arxiv": {
+                "type": "object",
+                "properties": {
+                  "abs": {
+                    "type": "string"
+                  },
+                  "pdf": {
+                    "type": "string"
+                  },
+                  "html": {
+                    "type": "string"
+                  }
+                },
+                "required": ["abs", "pdf", "html"],
+                "additionalProperties": true
+              },
+              "arxivv": {
+                "type": "object",
+                "properties": {
+                  "json": {
+                    "type": "string"
+                  },
+                  "md": {
+                    "type": "string"
+                  },
+                  "txt": {
+                    "type": "string"
+                  },
+                  "outline": {
+                    "type": "string"
+                  }
+                },
+                "required": ["json", "md", "txt", "outline"],
+                "additionalProperties": true
+              }
+            },
+            "required": ["arxiv", "arxivv"],
+            "additionalProperties": true
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/PaperMetadata"
+          },
+          "build": {
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": "string"
+              },
+              "builder": {
+                "type": "string"
+              },
+              "builtAt": {
+                "type": "string"
+              },
+              "quality": {
+                "$ref": "#/components/schemas/Quality"
+              }
+            },
+            "required": ["source", "builder", "builtAt", "quality"],
+            "additionalProperties": true
+          },
+          "inferred": {
+            "$ref": "#/components/schemas/Inferred"
+          }
+        },
+        "required": ["schema", "id", "version", "latestVersion", "idv", "urls", "metadata"],
+        "additionalProperties": true,
+        "description": "Metadata only: `/{idv}/metadata.json`. `build` and `inferred` are present once the tree is built; this endpoint never triggers a build"
       },
       "OutlineSection": {
         "type": "object",

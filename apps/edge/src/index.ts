@@ -46,7 +46,7 @@ const LLMS_TXT = `# arXivv
 
 One rule for our formats: \`/<paper>.<format>\` with format \`md\`, \`json\` or \`txt\`,
 e.g. https://arxivv.org/1706.03762.md or https://arxivv.org/1706.03762v7.json.
-Parts: \`/<paper>/outline.json\`, \`/<paper>/sections/<anchor>.md\`,
+Parts: \`/<paper>/metadata.json\` (never builds), \`/<paper>/outline.json\`, \`/<paper>/sections/<anchor>.md\`,
 \`/<paper>/references.json\`, \`/<paper>/figures.json\`, \`/<paper>/figures/<anchor>.json\`.
 Every other arXiv path works unchanged (drop-in proxy).
 

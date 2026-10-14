@@ -108,15 +108,18 @@ curl -O https://arxivv.org/1706.03762v7/assets/Figures/ModalNet-21.png
 
 ## Caching
 
-| Response                                                                  | `Cache-Control`                                      |
-| ------------------------------------------------------------------------- | ---------------------------------------------------- |
-| Versioned URL                                                             | `public, max-age=31536000, immutable`                |
-| Unversioned URL                                                           | `public, max-age=3600, stale-while-revalidate=86400` |
-| `.json` or `outline.json` while inferred fields are `pending` or `failed` | `public, max-age=30`                                 |
-| A `Prefer` preference was applied                                         | `no-store`                                           |
-| Errors                                                                    | `no-store`                                           |
+| Response                                                                                   | `Cache-Control`                                      |
+| ------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| Versioned URL                                                                              | `public, max-age=31536000, immutable`                |
+| Unversioned URL                                                                            | `public, max-age=3600, stale-while-revalidate=86400` |
+| `.json`, `outline.json` or `metadata.json` while inferred fields are `pending` or `failed` | `public, max-age=30`                                 |
+| `metadata.json` before the tree is built                                                   | `public, max-age=30`                                 |
+| A `Prefer` preference was applied                                                          | `no-store`                                           |
+| Errors                                                                                     | `no-store`                                           |
 
 Assets follow the URL rule: versioned asset URLs are immutable, unversioned ones (`/1706.03762/assets/...`) use the unversioned policy and carry `Cache-Tag`.
+
+`/<paper>/metadata.json` never triggers a build and ignores `Prefer`, so it is never `no-store`. Once the tree is built and inferred fields are `ready`, it follows the URL rule like any other route.
 
 Precedence: `no-store` first, then pending or failed, then the URL rule. Every paper response carries `Vary: Prefer`.
 
@@ -135,4 +138,4 @@ Every arXivv paper response carries these headers:
 | `Link`             | `</1706.03762v7.md>; rel="canonical"` | Unversioned requests only                                             |
 | `Cache-Tag`        | `paper:1706.03762`                    | Unversioned requests only (assets too); used to purge on new versions |
 
-`X-Arxivv-Quality` and `X-Arxivv-Source` are absent from `202` responses, since no tree exists yet. See [first request](/first-request) for `Preference-Applied`, `Retry-After` and `Location`.
+`X-Arxivv-Quality` and `X-Arxivv-Source` are absent from `202` responses and from `metadata.json` for an unbuilt paper, since no tree exists yet. See [first request](/first-request) for `Preference-Applied`, `Retry-After` and `Location`.

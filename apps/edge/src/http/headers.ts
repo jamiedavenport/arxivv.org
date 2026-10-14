@@ -35,6 +35,8 @@ export interface HeaderInput {
   readonly tree?: StoredTree | undefined;
   readonly pending?: boolean;
   readonly failed?: boolean;
+  /** Not yet final for another reason (e.g. `metadata.json` before the tree is built). */
+  readonly provisional?: boolean;
   readonly applied?: ReadonlyArray<string>;
 }
 
@@ -54,7 +56,7 @@ export const arxivvHeaders = (input: HeaderInput): Record<string, string> => {
     Vary: "Prefer",
     "Cache-Control": cacheControl({
       versioned: input.versioned,
-      provisional: pending || (input.failed ?? false),
+      provisional: pending || (input.failed ?? false) || (input.provisional ?? false),
       applied: applied.length > 0,
     }),
     ...(input.versioned

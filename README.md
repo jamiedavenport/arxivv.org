@@ -78,6 +78,7 @@ under `/<paper>/`, addressed by anchor or slug.
 | JSON             | `arxivv.org/1706.03762.json`                     |
 | Plain text       | `arxivv.org/1706.03762.txt`                      |
 | Version          | `arxivv.org/1706.03762v7.md`                     |
+| Metadata         | `arxivv.org/1706.03762/metadata.json`            |
 | Overview         | `arxivv.org/1706.03762/outline.json`             |
 | Section          | `arxivv.org/1706.03762/sections/S3.2.md`         |
 | Section by slug  | `arxivv.org/1706.03762/sections/introduction.md` |

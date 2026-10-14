@@ -237,6 +237,51 @@ describe("papers", () => {
       inferred: { status: "ready", tldr: "Transformers.", paperType: "method" },
     });
   });
+
+  it("serves metadata.json without building, with build and inferred once built", async () => {
+    const html = arxiv.count("/html/1706.03762v3");
+    const unbuilt = await get("/1706.03762v3/metadata.json", { Prefer: "respond-async, wait=5" });
+    const u: any = await unbuilt.json();
+    expect(unbuilt.status).toBe(200);
+    expect(unbuilt.headers.get("Content-Type")).toBe("application/json");
+    expect(unbuilt.headers.get("X-Arxivv-Schema")).toBe("1");
+    expect(unbuilt.headers.get("X-Arxivv-Version")).toBe("3");
+    expect(unbuilt.headers.get("X-Arxivv-Quality")).toBeNull();
+    expect(unbuilt.headers.get("Vary")).toBe("Prefer");
+    expect(unbuilt.headers.get("Cache-Control")).toBe("public, max-age=30");
+    expect(unbuilt.headers.get("Preference-Applied")).toBeNull();
+    expect(unbuilt.headers.get("Retry-After")).toBeNull();
+    expect(u).toMatchObject({
+      schema: 1,
+      id: "1706.03762",
+      version: 3,
+      latestVersion: 7,
+      idv: "1706.03762v3",
+      urls: { arxivv: { json: "https://arxivv.org/1706.03762v3.json" } },
+      metadata: { title: "Attention Is All You Need" },
+    });
+    expect(u).not.toHaveProperty("build");
+    expect(u).not.toHaveProperty("inferred");
+    expect(arxiv.count("/html/1706.03762v3")).toBe(html);
+    expect(await env.PAPERS.head("papers/1706.03762/v3/tree.json")).toBeNull();
+
+    const built = await get("/1706.03762v7/metadata.json");
+    expect(built.headers.get("Cache-Control")).toBe("public, max-age=31536000, immutable");
+    expect(built.headers.get("X-Arxivv-Source")).toBe("arxiv-html");
+    expect(await built.json()).toMatchObject({
+      idv: "1706.03762v7",
+      build: { source: "arxiv-html", quality: { score: expect.any(Number) } },
+      inferred: { status: "ready", fields: { tldr: "Transformers." } },
+    });
+
+    const latest = await get("/1706.03762/metadata.json");
+    expect(latest.headers.get("Link")).toBe('</1706.03762v7/metadata.json>; rel="canonical"');
+    expect(latest.headers.get("Cache-Tag")).toBe("paper:1706.03762");
+    expect(latest.headers.get("Cache-Control")).toBe(
+      "public, max-age=3600, stale-while-revalidate=86400",
+    );
+    expect(await latest.json()).toMatchObject({ version: 7, build: {}, inferred: {} });
+  });
 });
 
 describe("errors", () => {

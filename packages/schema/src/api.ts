@@ -13,33 +13,54 @@ export const Tokens = Schema.Struct({
 }).annotate({ identifier: "Tokens", description: "Approximate token count, `ceil(chars / 4)`" });
 export type Tokens = typeof Tokens.Type;
 
+const PaperUrls = Schema.Struct({
+  arxiv: Schema.Struct({ abs: Schema.String, pdf: Schema.String, html: Schema.String }),
+  arxivv: Schema.Struct({
+    json: Schema.String,
+    md: Schema.String,
+    txt: Schema.String,
+    outline: Schema.String,
+  }),
+});
+
+const BuildInfo = Schema.Struct({
+  source: Schema.String,
+  builder: Schema.String,
+  builtAt: Schema.String,
+  quality: Quality,
+});
+
 export const PaperJson = Schema.Struct({
   schema: SchemaVersion,
   id: PaperId,
   version: Version,
   latestVersion: Version,
   idv: Idv,
-  urls: Schema.Struct({
-    arxiv: Schema.Struct({ abs: Schema.String, pdf: Schema.String, html: Schema.String }),
-    arxivv: Schema.Struct({
-      json: Schema.String,
-      md: Schema.String,
-      txt: Schema.String,
-      outline: Schema.String,
-    }),
-  }),
+  urls: PaperUrls,
   metadata: PaperMetadata,
-  build: Schema.Struct({
-    source: Schema.String,
-    builder: Schema.String,
-    builtAt: Schema.String,
-    quality: Quality,
-  }),
+  build: BuildInfo,
   tokens: Tokens,
   content: Document,
   inferred: Inferred,
 }).annotate({ identifier: "PaperJson", description: "Full paper: `/{idv}.json`" });
 export type PaperJson = typeof PaperJson.Type;
+
+export const MetadataJson = Schema.Struct({
+  schema: SchemaVersion,
+  id: PaperId,
+  version: Version,
+  latestVersion: Version,
+  idv: Idv,
+  urls: PaperUrls,
+  metadata: PaperMetadata,
+  build: Schema.optionalKey(BuildInfo),
+  inferred: Schema.optionalKey(Inferred),
+}).annotate({
+  identifier: "MetadataJson",
+  description:
+    "Metadata only: `/{idv}/metadata.json`. `build` and `inferred` are present once the tree is built; this endpoint never triggers a build",
+});
+export type MetadataJson = typeof MetadataJson.Type;
 
 export interface OutlineSection {
   readonly id: string;

@@ -1,11 +1,11 @@
 ---
 title: JSON schema
-description: The PaperJson and Outline shapes, a trimmed example for 1706.03762, and the schema 1 compatibility promise.
+description: The PaperJson, MetadataJson and Outline shapes, a trimmed example for 1706.03762, and the schema 1 compatibility promise.
 sidebar:
   order: 5
 ---
 
-`/1706.03762.json` returns a `PaperJson`. `/1706.03762/outline.json` returns an `Outline`. Both carry `schema: 1`.
+`/1706.03762.json` returns a `PaperJson`. `/1706.03762/metadata.json` returns a `MetadataJson`. `/1706.03762/outline.json` returns an `Outline`. All carry `schema: 1`.
 
 ## PaperJson
 
@@ -93,6 +93,18 @@ sidebar:
 ```
 
 Fields and arrays are trimmed in this example.
+
+## MetadataJson
+
+`/1706.03762/metadata.json` is the cheap way to look a paper up. It never builds the paper and ignores `Prefer`.
+
+| Field                                                                 | Type       | Notes                                                                          |
+| --------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------ |
+| `schema`, `id`, `version`, `latestVersion`, `idv`, `urls`, `metadata` |            | As in `PaperJson`                                                              |
+| `build?`                                                              | object     | As in `PaperJson`. Present only once the tree has been built                   |
+| `inferred?`                                                           | `Inferred` | Present only once the tree has been built; `pending` until enrichment finishes |
+
+A paper that has never been built returns only the arXiv metadata and URLs. Request any [format](/formats) to build it.
 
 ## Outline
 

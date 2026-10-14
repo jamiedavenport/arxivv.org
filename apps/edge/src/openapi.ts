@@ -1,6 +1,7 @@
 import {
   FigureJson,
   FiguresJson,
+  MetadataJson,
   Outline,
   PaperJson,
   Problem,
@@ -52,6 +53,7 @@ const rewriteRefs = (value: unknown): Json => {
  */
 const BODIES = Schema.Struct({
   paper: PaperJson,
+  metadata: MetadataJson,
   outline: Outline,
   references: ReferencesJson,
   figures: FiguresJson,
@@ -62,6 +64,7 @@ const BODIES = Schema.Struct({
 /** Component names: the `identifier` annotations of the body schemas. */
 export const BODY_NAMES = {
   paper: "PaperJson",
+  metadata: "MetadataJson",
   outline: "Outline",
   references: "ReferencesJson",
   figures: "FiguresJson",
@@ -184,7 +187,7 @@ const headers = {
     '</1706.03762v7.md>; rel="canonical"',
   ),
   "Cache-Control": header(
-    "`public, max-age=31536000, immutable` for versioned URLs; `public, max-age=3600, stale-while-revalidate=86400` for unversioned URLs (assets included); `public, max-age=30` only on `.json` and `outline.json` while inferred fields are pending or failed; `no-store` when a preference was applied.",
+    "`public, max-age=31536000, immutable` for versioned URLs; `public, max-age=3600, stale-while-revalidate=86400` for unversioned URLs (assets included); `public, max-age=30` only on `.json`, `outline.json` and `metadata.json` while inferred fields are pending or failed (and on `metadata.json` before the tree is built); `no-store` when a preference was applied.",
     { type: "string" },
     "public, max-age=31536000, immutable",
   ),
@@ -227,7 +230,8 @@ const operation = (def: RouteDef) => {
           "Cache-Control",
           "Cache-Tag",
           "Vary",
-          ...(def.inferred ? ["Preference-Applied", "Retry-After"] : []),
+          ...(def.wait ? ["Preference-Applied"] : []),
+          ...(def.inferred ? ["Retry-After"] : []),
         ];
   return {
     operationId: def.operationId,
@@ -238,7 +242,7 @@ const operation = (def: RouteDef) => {
       ref("parameters", "Idv"),
       ...(def.param === undefined ? [] : [ref("parameters", PARAM_REFS[def.param])]),
       ...(def.builds ? [ref("parameters", "Prefer"), ref("parameters", "Async")] : []),
-      ...(def.inferred ? [ref("parameters", "Wait")] : []),
+      ...(def.wait ? [ref("parameters", "Wait")] : []),
     ],
     responses: {
       "200": {

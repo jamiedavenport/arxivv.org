@@ -5,6 +5,7 @@ export type Format = keyof typeof CONTENT_TYPES;
 export type Resource =
   | { readonly type: "paper"; readonly format: Format }
   | { readonly type: "outline" }
+  | { readonly type: "metadata" }
   | { readonly type: "references" }
   | { readonly type: "figures" }
   | { readonly type: "figure"; readonly anchor: string }
@@ -21,10 +22,12 @@ export interface RouteDef {
   readonly summary: string;
   readonly description: string;
   readonly contentType: string;
-  readonly schema?: "paper" | "outline" | "references" | "figures" | "figure";
+  readonly schema?: "paper" | "metadata" | "outline" | "references" | "figures" | "figure";
   readonly param?: Param;
-  /** Whether the body carries `inferred` (so `wait` and the pending cache rule apply). */
+  /** Whether the body carries `inferred` (so the pending cache rule applies). */
   readonly inferred: boolean;
+  /** Whether `Prefer: wait` / `?wait` is honoured. */
+  readonly wait: boolean;
   /** Whether a missing tree can be built (and so `respond-async` applies). */
   readonly builds: boolean;
   readonly suffix: string;
@@ -40,6 +43,7 @@ const paper = (format: Format, summary: string, description: string): RouteDef =
   contentType: CONTENT_TYPES[format],
   ...(format === "json" ? { schema: "paper" as const } : {}),
   inferred: format === "json",
+  wait: format === "json",
   builds: true,
   suffix: String.raw`\.${format}`,
   resource: () => ({ type: "paper", format }),
@@ -62,6 +66,21 @@ export const ROUTES: ReadonlyArray<RouteDef> = [
     "The Markdown rendering with formatting stripped; math is kept as LaTeX.",
   ),
   {
+    operationId: "getMetadata",
+    path: "/{idv}/metadata.json",
+    tag: "Parts",
+    summary: "Paper metadata",
+    description:
+      "arXiv metadata and URLs without building the paper. `build` and `inferred` are present only once the tree has been built; this endpoint never triggers a build and ignores `Prefer`.",
+    contentType: CONTENT_TYPES.json,
+    schema: "metadata",
+    inferred: true,
+    wait: false,
+    builds: false,
+    suffix: String.raw`/metadata\.json`,
+    resource: () => ({ type: "metadata" }),
+  },
+  {
     operationId: "getOutline",
     path: "/{idv}/outline.json",
     tag: "Parts",
@@ -71,6 +90,7 @@ export const ROUTES: ReadonlyArray<RouteDef> = [
     contentType: CONTENT_TYPES.json,
     schema: "outline",
     inferred: true,
+    wait: true,
     builds: true,
     suffix: String.raw`/outline\.json`,
     resource: () => ({ type: "outline" }),
@@ -85,6 +105,7 @@ export const ROUTES: ReadonlyArray<RouteDef> = [
     contentType: CONTENT_TYPES.md,
     param: "section",
     inferred: false,
+    wait: false,
     builds: true,
     suffix: String.raw`/sections/(?<anchor>[^/]+)\.md`,
     resource: (g) => ({ type: "section", anchor: g["anchor"] ?? "" }),
@@ -98,6 +119,7 @@ export const ROUTES: ReadonlyArray<RouteDef> = [
     contentType: CONTENT_TYPES.json,
     schema: "references",
     inferred: false,
+    wait: false,
     builds: true,
     suffix: String.raw`/references\.json`,
     resource: () => ({ type: "references" }),
@@ -112,6 +134,7 @@ export const ROUTES: ReadonlyArray<RouteDef> = [
     contentType: CONTENT_TYPES.json,
     schema: "figures",
     inferred: false,
+    wait: false,
     builds: true,
     suffix: String.raw`/figures\.json`,
     resource: () => ({ type: "figures" }),
@@ -126,6 +149,7 @@ export const ROUTES: ReadonlyArray<RouteDef> = [
     schema: "figure",
     param: "figure",
     inferred: false,
+    wait: false,
     builds: true,
     suffix: String.raw`/figures/(?<anchor>[^/]+)\.json`,
     resource: (g) => ({ type: "figure", anchor: g["anchor"] ?? "" }),
@@ -140,6 +164,7 @@ export const ROUTES: ReadonlyArray<RouteDef> = [
     contentType: "application/octet-stream",
     param: "asset",
     inferred: false,
+    wait: false,
     builds: false,
     suffix: "/assets/(?<path>.+)",
     resource: (g) => ({ type: "asset", path: g["path"] ?? "" }),

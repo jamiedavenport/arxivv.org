@@ -7,6 +7,7 @@ sidebar:
 
 ## Unreleased
 
+- New `/<paper>/metadata.json` (`MetadataJson`): arXiv metadata and URLs without building; `build` and `inferred` appear once the tree exists. `Prefer` is ignored.
 - MCP `cite` returns `{ text, url, anchor }`; `url` no longer has a `#fragment`.
 - MCP calls are rate-limited per caller IP instead of sharing one bucket.
 - `.json` and `outline.json` with `failed` inferred fields are cached for 30 seconds, not immutably.

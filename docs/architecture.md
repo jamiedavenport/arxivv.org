@@ -305,6 +305,19 @@ type PaperJson = {
   inferred: Inferred;
 };
 
+// `/{idv}/metadata.json`: never builds, ignores `Prefer`.
+type MetadataJson = {
+  schema: 1;
+  id: string;
+  version: number;
+  latestVersion: number;
+  idv: string;
+  urls: PaperJson["urls"];
+  metadata: PaperJson["metadata"];
+  build?: PaperJson["build"]; // only when R2 tree.json exists
+  inferred?: Inferred; // only when R2 tree.json exists (pending until inferred.json is ready)
+};
+
 type Outline = {
   schema: 1;
   id: string;
@@ -364,6 +377,11 @@ GET /1706.03762.md
   Prefer: respond-async → 202 + Location when tree not yet built
   render → headers (§6) → Cache-Control (decision 43)
 ```
+
+`GET /{ref}/metadata.json` stops after the resolve step: it reads R2 `tree.json`
+and `inferred.json` if they exist but never calls the `PaperBuilder` DO, and
+ignores `Prefer`. `Cache-Control` is `public, max-age=30` until the tree is built
+and inferred is `ready`, then the URL rule (decision 43).
 
 Drop-in routes: any path not matching our formats is proxied to the
 corresponding arXiv host (`arxivv.org`→`arxiv.org`, `export.`→`export.`,

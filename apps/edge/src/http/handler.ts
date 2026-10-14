@@ -18,6 +18,7 @@ import {
   cacheTag,
   CONTENT_TYPES,
   NO_STORE,
+  type HeaderInput,
 } from "./headers.ts";
 import { parsePreferences } from "./prefer.ts";
 import { ApiError } from "./problems.ts";
@@ -44,6 +45,8 @@ const renderBody = (
       return inferred === undefined ? undefined : json(Render.paperJson(input, inferred));
     case "outline":
       return inferred === undefined ? undefined : json(Render.outline(input, inferred));
+    case "metadata":
+      return undefined;
     case "references":
       return json(Render.references(input));
     case "figures":
@@ -85,6 +88,29 @@ const asset = Effect.fn("Paper.asset")(function* (paper: Resolved, path: string)
   });
 });
 
+type Base = Pick<HeaderInput, "id" | "version" | "versioned" | "canonicalPath">;
+
+/** Metadata without building: never calls the `PaperBuilder` and ignores `Prefer`. */
+const metadata = Effect.fn("Paper.metadata")(function* (
+  req: PaperRequest,
+  paper: Resolved,
+  base: Base,
+) {
+  const tree = yield* peekTree(paper.idv);
+  const inferred = tree === undefined ? undefined : yield* loadInferred(paper.idv, tree.builtAt);
+  req.annotate({ "arxivv.cache": tree === undefined ? "unbuilt" : "hit" });
+  const built = tree === undefined || inferred === undefined ? undefined : { tree, inferred };
+  return Response.json(Render.metadataJson(paper, `https://${req.url.host}`, built), {
+    headers: arxivvHeaders({
+      ...base,
+      tree,
+      pending: inferred?.status === "pending",
+      failed: inferred?.status === "failed",
+      provisional: tree === undefined,
+    }),
+  });
+});
+
 /** Our formats (§6, §7): resolve → tree → inferred → render → headers. */
 export const handlePaper = Effect.fn("Paper.handle")(function* (
   req: PaperRequest,
@@ -100,12 +126,13 @@ export const handlePaper = Effect.fn("Paper.handle")(function* (
   });
   if (resource.type === "asset") return yield* asset(paper, resource.path);
 
-  const base = {
+  const base: Base = {
     id: paper.id,
     version: paper.version,
     versioned: paper.versioned,
     canonicalPath: `/${paper.idv}${match.rest}`,
   };
+  if (resource.type === "metadata") return yield* metadata(req, paper, base);
 
   if (prefs.async && (yield* peekTree(paper.idv)) === undefined) {
     req.annotate({ "arxivv.cache": "async" });
@@ -131,9 +158,9 @@ export const handlePaper = Effect.fn("Paper.handle")(function* (
   });
 
   const inferred = def.inferred
-    ? yield* loadInferred(paper.idv, tree.builtAt, prefs.wait)
+    ? yield* loadInferred(paper.idv, tree.builtAt, def.wait ? prefs.wait : undefined)
     : undefined;
-  const applied = def.inferred && prefs.wait !== undefined ? [`wait=${prefs.wait}`] : [];
+  const applied = def.wait && prefs.wait !== undefined ? [`wait=${prefs.wait}`] : [];
   const input = { paper, tree, origin: `https://${req.url.host}` };
 
   const body = renderBody(resource, input, inferred);

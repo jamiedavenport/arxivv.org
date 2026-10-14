@@ -4,6 +4,7 @@ import {
   type FigureJson,
   type FiguresJson,
   type Inferred,
+  type MetadataJson,
   type Outline,
   type PaperJson,
   type ReferencesJson,
@@ -53,36 +54,53 @@ export const markdown = (input: RenderInput): string => {
 
 export const text = ({ tree }: RenderInput): string => renderText(tree.document);
 
-export const paperJson = (input: RenderInput, inferred: Inferred): PaperJson => {
-  const { paper, tree, origin } = input;
+const urls = (paper: Resolved, origin: string): PaperJson["urls"] => {
   const base = `${origin}/${paper.idv}`;
   return {
-    schema: SCHEMA_VERSION,
-    id: paper.id,
-    version: paper.version,
-    latestVersion: paper.latestVersion,
-    idv: paper.idv,
-    urls: {
-      arxiv: arxivUrls(paper.idv),
-      arxivv: {
-        json: `${base}.json`,
-        md: `${base}.md`,
-        txt: `${base}.txt`,
-        outline: `${base}/outline.json`,
-      },
+    arxiv: arxivUrls(paper.idv),
+    arxivv: {
+      json: `${base}.json`,
+      md: `${base}.md`,
+      txt: `${base}.txt`,
+      outline: `${base}/outline.json`,
     },
-    metadata: paper.metadata,
-    build: {
-      source: tree.source,
-      builder: tree.builder,
-      builtAt: tree.builtAt,
-      quality: tree.quality,
-    },
-    tokens: countTokens(markdown(input)),
-    content: tree.document,
-    inferred,
   };
 };
+
+const build = (tree: StoredTree): PaperJson["build"] => ({
+  source: tree.source,
+  builder: tree.builder,
+  builtAt: tree.builtAt,
+  quality: tree.quality,
+});
+
+const header = (paper: Resolved, origin: string) => ({
+  schema: SCHEMA_VERSION,
+  id: paper.id,
+  version: paper.version,
+  latestVersion: paper.latestVersion,
+  idv: paper.idv,
+  urls: urls(paper, origin),
+  metadata: paper.metadata,
+});
+
+export const paperJson = (input: RenderInput, inferred: Inferred): PaperJson => ({
+  ...header(input.paper, input.origin),
+  build: build(input.tree),
+  tokens: countTokens(markdown(input)),
+  content: input.tree.document,
+  inferred,
+});
+
+/** `build` and `inferred` only once the tree exists. */
+export const metadataJson = (
+  paper: Resolved,
+  origin: string,
+  built?: { readonly tree: StoredTree; readonly inferred: Inferred },
+): MetadataJson => ({
+  ...header(paper, origin),
+  ...(built === undefined ? {} : { build: build(built.tree), inferred: built.inferred }),
+});
 
 export const outline = ({ paper, tree }: RenderInput, inferred: Inferred): Outline =>
   renderOutline({
