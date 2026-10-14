@@ -44,7 +44,7 @@ export const markdown = (input: RenderInput): string => {
     metadata: {
       title: metadata.title,
       authors: metadata.authors,
-      date: paper.submittedAt,
+      date: paper.submittedAt.slice(0, 10),
       categories: metadata.categories,
       ...(metadata.license === undefined ? {} : { license: metadata.license }),
     },

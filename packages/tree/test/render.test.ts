@@ -172,6 +172,13 @@ describe("renderOutline", () => {
   });
 });
 
+const subfigure = (id: string, src: string) => ({
+  type: "figure" as const,
+  id,
+  caption: [],
+  images: [{ src }],
+});
+
 describe("listFigures", () => {
   const { figures, tables } = listFigures(document, {
     idv,
@@ -195,5 +202,30 @@ describe("listFigures", () => {
       "S3.I1.i3.p1.1",
     ]);
     expect(tables.find((t) => t.id === "S6.T3")?.referencedBy).toContain("S6.SS2.p1.1");
+  });
+
+  it("lists subfigures separately without rolling their images into the parent", () => {
+    const nested = listFigures(
+      {
+        ...document,
+        body: [
+          {
+            type: "figure",
+            id: "S1.F1",
+            number: "1",
+            caption: [],
+            images: [{ src: "own.png" }],
+            children: [subfigure("S1.F1.sf1", "a.png"), subfigure("S1.F1.sf2", "b.png")],
+          },
+        ],
+        appendices: [],
+      },
+      { idv, assetBaseUrl: "https://x/" },
+    ).figures;
+    expect(nested.map((f) => [f.id, f.images.map((img) => img.url)])).toEqual([
+      ["S1.F1", ["https://x/own.png"]],
+      ["S1.F1.sf1", ["https://x/a.png"]],
+      ["S1.F1.sf2", ["https://x/b.png"]],
+    ]);
   });
 });

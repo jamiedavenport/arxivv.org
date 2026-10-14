@@ -47,7 +47,7 @@ arxiv: "1706.03762"
 version: 7
 title: "Attention Is All You Need"
 authors: "Ashish Vaswani, Noam Shazeer, Niki Parmar, ..."
-date: "2023-08-02T00:41:18.000Z"
+date: "2023-08-02"
 categories: ["cs.CL", "cs.LG"]
 license: "http://creativecommons.org/licenses/by/4.0/"
 url: "https://arxiv.org/abs/1706.03762v7"
@@ -71,12 +71,12 @@ convolutional neural networks...
 
 `/<paper>/assets/<path>` serves a file referenced by arXiv's HTML, such as a figure image. `<path>` is the image's `src` in the tree, e.g. `Figures/ModalNet-21.png`.
 
-| Property      | Value                                                                                    |
-| ------------- | ---------------------------------------------------------------------------------------- |
-| Availability  | Mirrored from arXiv asynchronously after the first build; `404 not-found` until mirrored |
-| Content-Type  | As stored from arXiv, else `application/octet-stream`                                    |
-| Cache-Control | `public, max-age=31536000, immutable`                                                    |
-| Headers       | `ETag`, `X-Arxivv-Schema`, `X-Arxivv-Version`                                            |
+| Property      | Value                                                                                                               |
+| ------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Availability  | Mirrored from arXiv asynchronously after the first build; `404 not-found` until mirrored                            |
+| Content-Type  | As stored from arXiv, else `application/octet-stream`                                                               |
+| Cache-Control | Versioned: `public, max-age=31536000, immutable`; unversioned: `public, max-age=3600, stale-while-revalidate=86400` |
+| Headers       | `ETag`, `X-Arxivv-Schema`, `X-Arxivv-Version`; `Cache-Tag: paper:<id>` on unversioned requests                      |
 
 ```bash
 curl -O https://arxivv.org/1706.03762v7/assets/Figures/ModalNet-21.png
@@ -108,30 +108,31 @@ curl -O https://arxivv.org/1706.03762v7/assets/Figures/ModalNet-21.png
 
 ## Caching
 
-| Response                                                      | `Cache-Control`                                      |
-| ------------------------------------------------------------- | ---------------------------------------------------- |
-| Versioned URL                                                 | `public, max-age=31536000, immutable`                |
-| Unversioned URL                                               | `public, max-age=3600, stale-while-revalidate=86400` |
-| `.json` or `outline.json` while inferred fields are `pending` | `public, max-age=30`                                 |
-| A `Prefer` preference was applied                             | `no-store`                                           |
-| Errors                                                        | `no-store`                                           |
-| Assets                                                        | `public, max-age=31536000, immutable`                |
+| Response                                                                  | `Cache-Control`                                      |
+| ------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Versioned URL                                                             | `public, max-age=31536000, immutable`                |
+| Unversioned URL                                                           | `public, max-age=3600, stale-while-revalidate=86400` |
+| `.json` or `outline.json` while inferred fields are `pending` or `failed` | `public, max-age=30`                                 |
+| A `Prefer` preference was applied                                         | `no-store`                                           |
+| Errors                                                                    | `no-store`                                           |
 
-Precedence: `no-store` first, then pending, then the URL rule. Every paper response carries `Vary: Prefer`.
+Assets follow the URL rule: versioned asset URLs are immutable, unversioned ones (`/1706.03762/assets/...`) use the unversioned policy and carry `Cache-Tag`.
+
+Precedence: `no-store` first, then pending or failed, then the URL rule. Every paper response carries `Vary: Prefer`.
 
 ## Response headers
 
 Every arXivv paper response carries these headers:
 
-| Header             | Example                               | Meaning                                                   |
-| ------------------ | ------------------------------------- | --------------------------------------------------------- |
-| `X-Arxivv-Schema`  | `1`                                   | Major [schema version](/json#compatibility)               |
-| `X-Arxivv-Version` | `7`                                   | arXiv version served                                      |
-| `X-Arxivv-Quality` | `0.97`                                | Conversion [quality score](/document-model#quality-score) |
-| `X-Arxivv-Source`  | `arxiv-html`                          | Where the tree was built from                             |
-| `Vary`             | `Prefer`                              | Responses differ by `Prefer`                              |
-| `Cache-Control`    | See [caching](#caching)               |                                                           |
-| `Link`             | `</1706.03762v7.md>; rel="canonical"` | Unversioned requests only                                 |
-| `Cache-Tag`        | `paper:1706.03762`                    | Unversioned requests only; used to purge on new versions  |
+| Header             | Example                               | Meaning                                                               |
+| ------------------ | ------------------------------------- | --------------------------------------------------------------------- |
+| `X-Arxivv-Schema`  | `1`                                   | Major [schema version](/json#compatibility)                           |
+| `X-Arxivv-Version` | `7`                                   | arXiv version served                                                  |
+| `X-Arxivv-Quality` | `0.97`                                | Conversion [quality score](/document-model#quality-score)             |
+| `X-Arxivv-Source`  | `arxiv-html`                          | Where the tree was built from                                         |
+| `Vary`             | `Prefer`                              | Responses differ by `Prefer`                                          |
+| `Cache-Control`    | See [caching](#caching)               |                                                                       |
+| `Link`             | `</1706.03762v7.md>; rel="canonical"` | Unversioned requests only                                             |
+| `Cache-Tag`        | `paper:1706.03762`                    | Unversioned requests only (assets too); used to purge on new versions |
 
 `X-Arxivv-Quality` and `X-Arxivv-Source` are absent from `202` responses, since no tree exists yet. See [first request](/first-request) for `Preference-Applied`, `Retry-After` and `Location`.

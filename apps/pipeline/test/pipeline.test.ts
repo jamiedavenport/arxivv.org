@@ -122,6 +122,7 @@ describe("enrich", () => {
       const [paper, instruction] = call.body.messages[0].content;
       expect(paper.cache_control).toEqual({ type: "ephemeral" });
       expect(paper.text).toMatch(/^<paper>\n---\narxiv: /u);
+      expect(paper.text).toContain('\ndate: "2017-06-12"\n');
       expect(paper.text).toContain("# Attention Is All You Need");
       expect(paper.text).toContain("28.4 BLEU");
       expect(instruction.cache_control).toBeUndefined();

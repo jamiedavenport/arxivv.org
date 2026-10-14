@@ -1,6 +1,6 @@
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { figures, outline, paper, sections } from "./fixture.ts";
+import { figures, LIMITED_IP, outline, paper, sections } from "./fixture.ts";
 
 const PROTOCOL = "2026-07-28";
 let nextId = 1;
@@ -10,7 +10,12 @@ interface ToolResult {
   readonly isError?: boolean;
 }
 
-const rpc = async (method: string, params: Record<string, unknown>, name?: string) => {
+const rpc = async (
+  method: string,
+  params: Record<string, unknown>,
+  name?: string,
+  headers: Record<string, string> = {},
+) => {
   const response = await exports.default.fetch("https://mcp.arxivv.org/mcp", {
     method: "POST",
     headers: {
@@ -19,6 +24,7 @@ const rpc = async (method: string, params: Record<string, unknown>, name?: strin
       "MCP-Protocol-Version": PROTOCOL,
       "Mcp-Method": method,
       ...(name === undefined ? {} : { "Mcp-Name": name }),
+      ...headers,
     },
     body: JSON.stringify({
       jsonrpc: "2.0",
@@ -40,8 +46,12 @@ const rpc = async (method: string, params: Record<string, unknown>, name?: strin
   return body;
 };
 
-const call = async (name: string, args: Record<string, unknown>): Promise<ToolResult> => {
-  const body = await rpc("tools/call", { name, arguments: args }, name);
+const call = async (
+  name: string,
+  args: Record<string, unknown>,
+  headers?: Record<string, string>,
+): Promise<ToolResult> => {
+  const body = await rpc("tools/call", { name, arguments: args }, name, headers);
   expect(body.error).toBeUndefined();
   const result: ToolResult = body.result;
   return result;
@@ -115,14 +125,32 @@ describe("tools/call", () => {
   it("cite resolves a paragraph", async () => {
     expect(jsonOf(await call("cite", { paper: "1706.03762", anchor: "S1.p2" }))).toEqual({
       text: "The Transformer relies entirely on attention, see Figure 1.",
-      url: "https://arxivv.org/1706.03762v7/sections/S1.md#S1.p2",
+      url: "https://arxivv.org/1706.03762v7/sections/S1.md",
+      anchor: "S1.p2",
     });
   });
 
   it("cite resolves a section alias", async () => {
     const result = jsonOf(await call("cite", { paper: "1706.03762", anchor: "S2.1" }));
-    expect(result.url).toBe("https://arxivv.org/1706.03762v7/sections/S2.SS1.md#S2.SS1");
+    expect(result.url).toBe("https://arxivv.org/1706.03762v7/sections/S2.SS1.md");
+    expect(result.anchor).toBe("S2.SS1");
     expect(result.text).toMatch(/^2\.1 Attention\n\nAn attention function/u);
+  });
+
+  it("forwards the caller's IP to the edge for per-client rate limiting", async () => {
+    const result = await call(
+      "references",
+      { paper: "1706.03762" },
+      { "cf-connecting-ip": LIMITED_IP },
+    );
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toBe(`rate-limited: Too many requests from ${LIMITED_IP}`);
+    const other = await call(
+      "references",
+      { paper: "1706.03762" },
+      { "cf-connecting-ip": "192.0.2.1" },
+    );
+    expect(other.isError).toBeFalsy();
   });
 
   it("references returns all or one", async () => {

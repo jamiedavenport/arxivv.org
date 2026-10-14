@@ -15,7 +15,9 @@ export { PaperBuilder } from "./durable/paper-builder.ts";
 
 type AppEnv = { Bindings: EdgeEnv; Variables: { span: Tracer.Span | undefined } };
 
-const clientIp = (c: Context<AppEnv>) => c.req.header("cf-connecting-ip") ?? "unknown";
+/** Service-binding requests (from MCP) carry no `cf-connecting-ip`; trust the forwarded IP only then. */
+const clientIp = (c: Context<AppEnv>) =>
+  c.req.header("cf-connecting-ip") ?? c.req.header("x-arxivv-client-ip") ?? "unknown";
 
 const errorResponse = (error: ApiError, instance: string, headers?: Record<string, string>) =>
   problemResponse(problem(error.code, error.detail, instance), { ...errorHeaders, ...headers });
@@ -92,9 +94,12 @@ app.use("*", async (c, next) => {
 });
 
 app.use("*", async (c, next) => {
-  const outcome = await c.env.RATE_LIMIT.limit({ key: clientIp(c) }).catch(() => ({
-    success: true,
-  }));
+  // Service-binding requests (no `cf-connecting-ip`) come from our own Workers and were
+  // already rate limited at ingress; limiting them again would share one key across users.
+  const ingress = c.req.header("cf-connecting-ip") !== undefined;
+  const outcome = ingress
+    ? await c.env.RATE_LIMIT.limit({ key: clientIp(c) }).catch(() => ({ success: true }))
+    : { success: true };
   if (!outcome.success) {
     return errorResponse(
       new ApiError({ code: "rate-limited", detail: "Too many requests; retry in a minute" }),

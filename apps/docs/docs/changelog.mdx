@@ -5,6 +5,15 @@ sidebar:
   order: 10
 ---
 
+## Unreleased
+
+- MCP `cite` returns `{ text, url, anchor }`; `url` no longer has a `#fragment`.
+- MCP calls are rate-limited per caller IP instead of sharing one bucket.
+- `.json` and `outline.json` with `failed` inferred fields are cached for 30 seconds, not immutably.
+- Unversioned asset URLs use the unversioned cache policy and carry `Cache-Tag: paper:<id>`.
+- Markdown front-matter `date` is the submission date as `YYYY-MM-DD`.
+- `FigureJson.images` lists only a figure's own images, not its subfigures'.
+
 ## v0.1.0 (2026-10-14)
 
 Initial release.

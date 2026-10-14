@@ -161,7 +161,7 @@ export const makeServer = (run: Run, version: string): McpServer => {
     {
       title: "Quote a passage",
       description:
-        "Returns the exact plain text of one paragraph (e.g. `S3.SS2.p3`) or section (e.g. `S3.2`) and a stable URL to it, as JSON `{ text, url }`. Use it to quote the paper verbatim and link the source. Paragraph anchors come from `search_paper` results.",
+        "Returns the exact plain text of one paragraph (e.g. `S3.SS2.p3`) or section (e.g. `S3.2`) as JSON `{ text, url, anchor }`: `url` is the stable markdown URL of the containing section and `anchor` the resolved paragraph or section id. Use it to quote the paper verbatim and link the source. Paragraph anchors come from `search_paper` results.",
       inputSchema: z.object({
         paper,
         anchor: anchor("Paragraph id (`S3.SS2.p3`) or section anchor (`S3.SS2`, `S3.2`)."),
@@ -185,7 +185,8 @@ export const makeServer = (run: Run, version: string): McpServer => {
               const sectionId = found.block.type === "section" ? id : (found.section ?? id);
               return {
                 text: blockText(found.block),
-                url: `${CANONICAL}/${doc.idv}/sections/${sectionId}.md#${id}`,
+                url: `${CANONICAL}/${doc.idv}/sections/${sectionId}.md`,
+                anchor: id,
               };
             }),
           json,

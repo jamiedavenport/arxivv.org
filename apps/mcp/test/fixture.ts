@@ -214,8 +214,24 @@ const notFound = (path: string) =>
   );
 
 /** Stand-in for the edge Worker behind the `EDGE` service binding. */
+export const LIMITED_IP = "203.0.113.9";
+
 export const fakeEdge = (request: Request): Response => {
   const url = new URL(request.url);
+  const ip = request.headers.get("X-Arxivv-Client-Ip");
+  if (ip === LIMITED_IP) {
+    return json(
+      {
+        type: "https://arxivv.org/errors/rate-limited",
+        title: "Too Many Requests",
+        status: 429,
+        code: "rate-limited",
+        detail: `Too many requests from ${ip}`,
+      },
+      429,
+      "application/problem+json",
+    );
+  }
   const rest = /^\/1706\.03762(?:v7)?(?<rest>\/.*|\.json)$/u.exec(url.pathname)?.groups?.["rest"];
   const wait = url.searchParams.get("wait");
   const documents: Record<string, unknown> = {

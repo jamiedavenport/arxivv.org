@@ -19,6 +19,10 @@ const get = (path: string, headers: Record<string, string> = {}) =>
     headers: { "cf-connecting-ip": `10.0.0.${++ipCounter % 250}`, ...headers },
   });
 
+/** A service-binding request: no `cf-connecting-ip`, only the forwarded client IP. */
+const viaBinding = (ip: string) =>
+  exports.default.fetch("https://arxivv.org/health", { headers: { "X-Arxivv-Client-Ip": ip } });
+
 beforeAll(async () => {
   await setDbLayer(fakeDb.layer);
 });
@@ -46,6 +50,7 @@ describe("papers", () => {
     expect(res.headers.get("Link")).toBeNull();
     expect(body).toMatch(/^---\narxiv: /u);
     expect(body).toContain('url: "https://arxiv.org/abs/1706.03762v7"');
+    expect(body).toMatch(/\ndate: "\d{4}-\d{2}-\d{2}"\n/u);
     expect(body).toContain("# Attention Is All You Need");
     expect(arxiv.count("/html/1706.03762v7")).toBe(1);
     expect(arxiv.count("verb=GetRecord")).toBe(1);
@@ -157,7 +162,15 @@ describe("papers", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toBe("image/png");
     expect(res.headers.get("Cache-Control")).toBe("public, max-age=31536000, immutable");
+    expect(res.headers.get("Cache-Tag")).toBeNull();
     expect(new TextDecoder().decode(await res.arrayBuffer())).toBe("png");
+
+    const latest = await get("/1706.03762/assets/Figures/ModalNet-21.png");
+    expect(latest.status).toBe(200);
+    expect(latest.headers.get("Cache-Control")).toBe(
+      "public, max-age=3600, stale-while-revalidate=86400",
+    );
+    expect(latest.headers.get("Cache-Tag")).toBe("paper:1706.03762");
   });
 
   it("returns 202 + Location for ?async on an unbuilt version", async () => {
@@ -187,6 +200,17 @@ describe("papers", () => {
     expect(res.headers.get("Preference-Applied")).toBe("wait=1");
     expect(res.headers.get("Cache-Control")).toBe("no-store");
     expect(res.headers.get("Vary")).toBe("Prefer");
+  });
+
+  it("caches failed inferred fields briefly so re-enrichment shows up", async () => {
+    await env.PAPERS.put(
+      "papers/1706.03762/v7/inferred.json",
+      JSON.stringify({ status: "failed", error: "boom", failedAt: "2026-10-14T00:00:00Z" }),
+    );
+    const res = await get("/1706.03762v7.json");
+    expect(res.headers.get("Cache-Control")).toBe("public, max-age=30");
+    expect(res.headers.get("Retry-After")).toBeNull();
+    expect(await res.json()).toMatchObject({ inferred: { status: "failed" } });
   });
 
   it("returns the ready inferred fields without pending caching", async () => {
@@ -288,6 +312,23 @@ describe("other routes", () => {
     expect(limited?.headers.get("Retry-After")).toBe("60");
     expect(await limited?.json()).toMatchObject({ code: "rate-limited", status: 429 });
     expect((await get("/health")).status).toBe(200);
+  });
+
+  it("does not rate limit service-binding requests (already limited at ingress)", async () => {
+    const responses = await Promise.all(Array.from({ length: 80 }, () => viaBinding("192.0.2.2")));
+    expect(responses.every((res) => res.status === 200)).toBe(true);
+  });
+
+  it("ignores X-Arxivv-Client-Ip when cf-connecting-ip is present", async () => {
+    const responses = await Promise.all(
+      Array.from({ length: 80 }, (_, i) =>
+        get("/health", {
+          "cf-connecting-ip": `198.51.100.${i}`,
+          "X-Arxivv-Client-Ip": "192.0.2.4",
+        }),
+      ),
+    );
+    expect(responses.every((res) => res.status === 200)).toBe(true);
   });
 });
 

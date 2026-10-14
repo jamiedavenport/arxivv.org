@@ -1,4 +1,4 @@
-import type { Block, Document, FigureJson, TableJson } from "@arxivv/schema";
+import type { Document, FigureJson, TableJson } from "@arxivv/schema";
 import { inlineToText } from "./inline.ts";
 import { contentBlocks, walkBlocks, walkInlines } from "./walk.ts";
 
@@ -6,16 +6,6 @@ export interface ListFiguresOptions {
   readonly idv: string;
   readonly assetBaseUrl: string;
 }
-
-type Figure = Extract<Block, { type: "figure" }>;
-
-const figureImages = (figure: Figure): Figure["images"] => {
-  const images = [...figure.images];
-  walkBlocks(figure.children ?? [], (block) => {
-    if (block.type === "figure") images.push(...block.images);
-  });
-  return images;
-};
 
 const refTargets = (document: Document): Array<{ paragraph: string; target: string }> => {
   const out: Array<{ paragraph: string; target: string }> = [];
@@ -42,7 +32,10 @@ const referencedBy = (
   return out;
 };
 
-/** Figures and tables with absolute image URLs and the paragraphs that reference them. */
+/**
+ * Figures and tables with absolute image URLs and the paragraphs that reference them.
+ * Subfigures are their own entries; a parent lists only its direct images.
+ */
 export const listFigures = (
   document: Document,
   options: ListFiguresOptions,
@@ -57,7 +50,7 @@ export const listFigures = (
         id: block.id,
         ...(block.number === undefined ? {} : { number: block.number }),
         caption: inlineToText(block.caption),
-        images: figureImages(block).map((img) =>
+        images: block.images.map((img) =>
           img.alt === undefined
             ? { url: `${base}/${img.src}` }
             : { url: `${base}/${img.src}`, alt: img.alt },

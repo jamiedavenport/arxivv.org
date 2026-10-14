@@ -11,12 +11,17 @@ import {
 } from "../services/paper.ts";
 import * as Render from "../services/render.ts";
 import { Storage } from "../services/storage.ts";
-import { arxivvHeaders, CONTENT_TYPES, IMMUTABLE, NO_STORE } from "./headers.ts";
+import {
+  arxivvHeaders,
+  ASYNC_RETRY_AFTER,
+  cacheControl,
+  cacheTag,
+  CONTENT_TYPES,
+  NO_STORE,
+} from "./headers.ts";
 import { parsePreferences } from "./prefer.ts";
 import { ApiError } from "./problems.ts";
 import type { Resource, RouteMatch } from "./routes.ts";
-
-export const ASYNC_RETRY_AFTER = "5";
 
 export interface PaperRequest {
   readonly url: URL;
@@ -68,7 +73,12 @@ const asset = Effect.fn("Paper.asset")(function* (paper: Resolved, path: string)
     headers: {
       "Content-Type": object.httpMetadata?.contentType ?? "application/octet-stream",
       ETag: object.httpEtag,
-      "Cache-Control": IMMUTABLE,
+      "Cache-Control": cacheControl({
+        versioned: paper.versioned,
+        provisional: false,
+        applied: false,
+      }),
+      ...(paper.versioned ? {} : { "Cache-Tag": cacheTag(paper.id) }),
       "X-Arxivv-Schema": String(SCHEMA_VERSION),
       "X-Arxivv-Version": String(paper.version),
     },
@@ -139,6 +149,7 @@ export const handlePaper = Effect.fn("Paper.handle")(function* (
         ...base,
         tree,
         pending: inferred?.status === "pending",
+        failed: inferred?.status === "failed",
         applied,
       }),
     },

@@ -695,6 +695,9 @@
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
+              },
+              "Cache-Tag": {
+                "$ref": "#/components/headers/Cache-Tag"
               }
             },
             "content": {
@@ -848,7 +851,7 @@
         "example": "</1706.03762v7.md>; rel=\"canonical\""
       },
       "Cache-Control": {
-        "description": "`public, max-age=31536000, immutable` for versioned URLs; `public, max-age=3600, stale-while-revalidate=86400` for unversioned; `max-age=30` while inferred fields are pending; `no-store` when a preference was applied.",
+        "description": "`public, max-age=31536000, immutable` for versioned URLs; `public, max-age=3600, stale-while-revalidate=86400` for unversioned URLs (assets included); `public, max-age=30` only on `.json` and `outline.json` while inferred fields are pending or failed; `no-store` when a preference was applied.",
         "schema": {
           "type": "string"
         },
@@ -876,7 +879,7 @@
         "example": "wait=30"
       },
       "Retry-After": {
-        "description": "Seconds until inferred fields (or an async build) are likely ready.",
+        "description": "Seconds until pending inferred fields are likely ready.",
         "schema": {
           "type": "integer"
         },
@@ -894,7 +897,11 @@
             }
           },
           "Retry-After": {
-            "$ref": "#/components/headers/Retry-After"
+            "description": "Seconds until the async build is likely ready.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 5
           },
           "Preference-Applied": {
             "$ref": "#/components/headers/Preference-Applied"

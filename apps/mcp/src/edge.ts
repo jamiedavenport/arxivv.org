@@ -9,6 +9,12 @@ import {
 import { Context, Effect, Layer, Schema } from "effect";
 
 const ORIGIN = "https://arxivv.org";
+export const CLIENT_IP_HEADER = "X-Arxivv-Client-Ip";
+
+/** The MCP caller's IP, forwarded so the edge rate-limits per client (decision 25). */
+export const ClientIp = Context.Reference<string | undefined>("arxivv-mcp/ClientIp", {
+  defaultValue: () => undefined,
+});
 
 export class EdgeError extends Schema.TaggedError<EdgeError>()("EdgeError", {
   code: Schema.String,
@@ -43,8 +49,13 @@ export class Edge extends Context.Service<
 >()("arxivv-mcp/Edge") {
   static readonly layer = (binding: Fetcher): Layer.Layer<Edge> => {
     const request = Effect.fnUntraced(function* (path: string) {
+      const ip = yield* ClientIp;
       const response = yield* Effect.tryPromise({
-        try: () => binding.fetch(`${ORIGIN}${path}`),
+        try: () =>
+          binding.fetch(
+            `${ORIGIN}${path}`,
+            ip === undefined ? undefined : { headers: { [CLIENT_IP_HEADER]: ip } },
+          ),
         catch: (cause) =>
           new EdgeError({
             code: "upstream",

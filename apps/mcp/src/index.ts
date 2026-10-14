@@ -4,7 +4,7 @@ import { Config, ConfigProvider, Effect, Layer, ManagedRuntime, Redacted } from 
 import { FetchHttpClient } from "effect/http";
 import { OtlpExporter, OtlpSerialization, OtlpTracer } from "effect/observability";
 import { Hono } from "hono";
-import { Edge } from "./edge.ts";
+import { ClientIp, Edge } from "./edge.ts";
 import { makeServer } from "./tools.ts";
 
 const Telemetry = Layer.unwrap(
@@ -36,7 +36,13 @@ const makeRuntime = (env: McpEnv) =>
 const makeIsolate = (env: McpEnv) => {
   const runtime = makeRuntime(env);
   const handler = createMcpHandler(
-    () => makeServer((effect) => runtime.runPromise(effect), env.ARXIVV_VERSION),
+    ({ requestInfo }) => {
+      const ip = requestInfo?.headers.get("cf-connecting-ip") ?? undefined;
+      return makeServer(
+        (effect) => runtime.runPromise(Effect.provideService(effect, ClientIp, ip)),
+        env.ARXIVV_VERSION,
+      );
+    },
     { responseMode: "json" },
   );
   return { runtime, handler };
@@ -60,6 +66,7 @@ const app = new Hono<{ Bindings: McpEnv }>();
 
 app.get("/health", (c) => c.json({ ok: true, version: c.env.ARXIVV_VERSION }));
 
+// No per-IP limit here: McpEnv has no RATE_LIMIT binding; the edge limits per forwarded IP (decision 25).
 app.all("/mcp", async (c) => {
   const { runtime, handler } = (isolate ??= makeIsolate(c.env));
   const response = await handler.fetch(c.req.raw);

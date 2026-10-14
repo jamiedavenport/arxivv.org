@@ -170,7 +170,7 @@ Fields and arrays are trimmed in this example.
 | `Problem`    | `type`, `title`, `status`, `detail?`, `instance?`, `code`                          |
 
 - `images[].url` is absolute: `https://arxivv.org/1706.03762v7/assets/Figures/ModalNet-21.png`. It returns `404` until the asset is mirrored.
-- A figure's `images` include those of its subfigures. Subfigures are also listed as figures of their own.
+- A figure's `images` are only its own direct images. Subfigures are listed as figures of their own, with their own `images`.
 - `referencedBy` holds the ids of paragraphs whose `ref` targets the node (or a node inside it).
 
 ## Compatibility

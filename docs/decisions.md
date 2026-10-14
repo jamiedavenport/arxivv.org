@@ -646,3 +646,28 @@ at stack resolution).
   Neon migration runner rejects. `bun run db:generate` also exports the `.sql`
   files to `packages/db/migrations/`, which Alchemy applies. A test keeps the
   two in sync.
+
+## 50. Hyperdrive query cache off
+
+- Hyperdrive caches non-mutating query results for ~60 s by default. Our reads
+  must see our own writes immediately (paper rows after an OAI upsert, tree and
+  inferred status flags), so `caching: { disabled: true }`.
+
+**Why:** the first production request returned 404 "Unknown paper" for a minute
+after the upsert because the empty `getPaper` result had been cached. Workers
+Cache already covers response caching, so nothing is lost.
+
+## 51. Production launch notes
+
+Learned on the first deploy (2026-10-14):
+
+- Neon free plan caps history retention at 6 h; `historyRetentionSeconds: 21600`.
+- If a deploy fails after a provider created the resource, rerun once with
+  `--adopt` to take it over.
+- The arXiv gate has two buckets: `build` (decision 44 rates) and `proxy`
+  (10× rps, 5× burst) so the drop-in proxy is usable by many clients at once.
+- Alchemy's state store needs the Cloudflare token to be scoped to the account
+  that owns `arxivv.org` and to include Secrets Store Write; a token for another
+  account fails with `Unauthorized: Authentication error`.
+- First real build: 3.5 s; cached hit: ~100 ms; enrichment (Haiku + Sonnet):
+  ~12 s.

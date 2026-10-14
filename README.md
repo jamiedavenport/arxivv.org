@@ -1,6 +1,17 @@
 # arXivv
 
-The missing data layer for arXiv, built for AI and LLMs.
+The missing data layer for arXiv, built for AI and LLMs. Live at
+[arxivv.org](https://arxivv.org); docs at [docs.arxivv.org](https://docs.arxivv.org).
+
+```sh
+curl https://arxivv.org/1706.03762.md              # Markdown, latest version
+curl https://arxivv.org/1706.03762v7.json          # metadata + document tree + inferred fields
+curl https://arxivv.org/1706.03762/outline.json    # one-call overview for agents
+curl https://arxivv.org/1706.03762/sections/S3.2.md
+```
+
+MCP server: `https://arxivv.org/mcp` (stateless; tools `outline`, `read`, `cite`,
+`references`, `figure`, `equation`, `search_paper`).
 
 - **Drop-in:** swap `arxiv.org` for `arxivv.org` in any URL or client. Everything keeps working.
 - **Our formats:** add an extension to a paper ID: `arxivv.org/1706.03762.md`.
@@ -141,6 +152,18 @@ plus results give us leaderboards that are hard to replicate.
 - JSON feeds with webhooks for new papers.
 - Bulk JSONL / Parquet dumps with daily deltas.
 - Generous rate limits.
+
+## Development
+
+```sh
+mise install && bun install
+bun run typecheck && bun run test && bun run lint
+bun run plan      # Alchemy plan for prod (needs the Infisical profile, see packages/infra/README.md)
+bun run deploy    # or push to main: CI deploys via OIDC
+```
+
+Layout: `apps/{edge,pipeline,mcp,docs}`, `packages/{schema,tree,arxiv,db,infra}`.
+Build contract: [docs/architecture.md](docs/architecture.md).
 
 ## Stack
 

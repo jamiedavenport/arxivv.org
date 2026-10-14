@@ -76,14 +76,14 @@ Vary: Prefer
 
 ## Response headers
 
-| Header                              | When                                                                          | Value                                   |
-| ----------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------- |
-| `Preference-Applied`                | `wait` on `.json`/`outline.json`, or a `202`                                  | `wait=N` (as capped) or `respond-async` |
-| `Retry-After`                       | Inferred fields still `pending` (`.json`, `outline.json`)                     | `10`                                    |
-| `Retry-After`                       | `202`                                                                         | `5`                                     |
-| `Location`                          | `202`                                                                         | The requested URL                       |
-| `Cache-Control: no-store`           | A preference was applied                                                      | These responses are never cached        |
-| `Cache-Control: public, max-age=30` | Inferred fields `pending` and no preference applied (`.json`, `outline.json`) | Short cache until ready                 |
+| Header                              | When                                                                                      | Value                                   |
+| ----------------------------------- | ----------------------------------------------------------------------------------------- | --------------------------------------- |
+| `Preference-Applied`                | `wait` on `.json`/`outline.json`, or a `202`                                              | `wait=N` (as capped) or `respond-async` |
+| `Retry-After`                       | Inferred fields still `pending` (`.json`, `outline.json`)                                 | `10`                                    |
+| `Retry-After`                       | `202`                                                                                     | `5`                                     |
+| `Location`                          | `202`                                                                                     | The requested URL                       |
+| `Cache-Control: no-store`           | A preference was applied                                                                  | These responses are never cached        |
+| `Cache-Control: public, max-age=30` | Inferred fields `pending` or `failed` and no preference applied (`.json`, `outline.json`) | Short cache until ready                 |
 
 ## Failures
 

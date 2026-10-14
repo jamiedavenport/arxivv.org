@@ -10,6 +10,7 @@ import {
   type ErrorCode,
 } from "@arxivv/schema";
 import { Schema } from "effect";
+import { ASYNC_RETRY_AFTER } from "./http/headers.ts";
 import { MAX_WAIT_SECONDS } from "./http/prefer.ts";
 import { problem } from "./http/problems.ts";
 import { ROUTES, type Param, type RouteDef } from "./http/routes.ts";
@@ -183,7 +184,7 @@ const headers = {
     '</1706.03762v7.md>; rel="canonical"',
   ),
   "Cache-Control": header(
-    "`public, max-age=31536000, immutable` for versioned URLs; `public, max-age=3600, stale-while-revalidate=86400` for unversioned; `max-age=30` while inferred fields are pending; `no-store` when a preference was applied.",
+    "`public, max-age=31536000, immutable` for versioned URLs; `public, max-age=3600, stale-while-revalidate=86400` for unversioned URLs (assets included); `public, max-age=30` only on `.json` and `outline.json` while inferred fields are pending or failed; `no-store` when a preference was applied.",
     { type: "string" },
     "public, max-age=31536000, immutable",
   ),
@@ -195,7 +196,7 @@ const headers = {
   Vary: header("Always `Prefer`.", { type: "string" }, "Prefer"),
   "Preference-Applied": header("The applied `Prefer` value(s).", { type: "string" }, "wait=30"),
   "Retry-After": header(
-    "Seconds until inferred fields (or an async build) are likely ready.",
+    "Seconds until pending inferred fields are likely ready.",
     { type: "integer" },
     10,
   ),
@@ -216,7 +217,7 @@ const operation = (def: RouteDef) => {
         : { schema: { type: "string" } };
   const okHeaders =
     def.param === "asset"
-      ? ["X-Arxivv-Schema", "X-Arxivv-Version", "Cache-Control"]
+      ? ["X-Arxivv-Schema", "X-Arxivv-Version", "Cache-Control", "Cache-Tag"]
       : [
           "X-Arxivv-Schema",
           "X-Arxivv-Version",
@@ -283,7 +284,11 @@ export const openApiDocument = (version: string) => ({
           "Accepted (`Prefer: respond-async` or `?async`, tree not yet built). Poll `Location` (the requested URL).",
         headers: {
           Location: { description: "URL to poll.", schema: { type: "string" } },
-          "Retry-After": ref("headers", "Retry-After"),
+          "Retry-After": header(
+            "Seconds until the async build is likely ready.",
+            { type: "integer" },
+            Number(ASYNC_RETRY_AFTER),
+          ),
           "Preference-Applied": ref("headers", "Preference-Applied"),
         },
         content: {

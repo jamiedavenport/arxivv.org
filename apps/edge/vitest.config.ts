@@ -2,6 +2,7 @@ import { cloudflareTest } from "@cloudflare/vitest-plugin";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
+  test: { testTimeout: 30_000 }, // Workers isolate cold start exceeds the 5 s default on CI
   resolve: { alias: { pg: new URL("test/pg-stub.ts", import.meta.url).pathname } },
   plugins: [
     cloudflareTest({

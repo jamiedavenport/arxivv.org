@@ -9,17 +9,19 @@ export const CONTENT_TYPES = {
 export const IMMUTABLE = "public, max-age=31536000, immutable";
 export const NO_STORE = "no-store";
 export const INFERRED_RETRY_AFTER = "10";
+export const ASYNC_RETRY_AFTER = "5";
 
 export interface CacheInput {
   readonly versioned: boolean;
-  readonly pending: boolean;
+  /** Inferred fields are pending or failed and may still change. */
+  readonly provisional: boolean;
   readonly applied: boolean;
 }
 
 /** Decision 43. */
-export const cacheControl = ({ versioned, pending, applied }: CacheInput): string => {
+export const cacheControl = ({ versioned, provisional, applied }: CacheInput): string => {
   if (applied) return NO_STORE;
-  if (pending) return "public, max-age=30";
+  if (provisional) return "public, max-age=30";
   return versioned ? IMMUTABLE : "public, max-age=3600, stale-while-revalidate=86400";
 };
 
@@ -32,6 +34,7 @@ export interface HeaderInput {
   readonly canonicalPath: string;
   readonly tree?: StoredTree | undefined;
   readonly pending?: boolean;
+  readonly failed?: boolean;
   readonly applied?: ReadonlyArray<string>;
 }
 
@@ -51,7 +54,7 @@ export const arxivvHeaders = (input: HeaderInput): Record<string, string> => {
     Vary: "Prefer",
     "Cache-Control": cacheControl({
       versioned: input.versioned,
-      pending,
+      provisional: pending || (input.failed ?? false),
       applied: applied.length > 0,
     }),
     ...(input.versioned

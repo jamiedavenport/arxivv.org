@@ -407,7 +407,7 @@ new version to be built on demand.
 | -------------- | ------------------------------- | ------------------------------------------------------------------------------------------------- |
 | `outline`      | `{ paper, wait? }`              | `Outline` as JSON text                                                                            |
 | `read`         | `{ paper, anchor, maxTokens? }` | section markdown (truncated with a note when over budget)                                         |
-| `cite`         | `{ paper, anchor }`             | `{ text, url }` exact paragraph/section text and its anchor URL                                   |
+| `cite`         | `{ paper, anchor }`             | `{ text, url, anchor }` exact paragraph/section text, its section URL and the resolved id         |
 | `references`   | `{ paper, id? }`                | all references or one, with resolved arXiv ids/DOIs                                               |
 | `figure`       | `{ paper, anchor }`             | `FigureJson`                                                                                      |
 | `equation`     | `{ paper, anchor }`             | `{ id, number, latex }`                                                                           |

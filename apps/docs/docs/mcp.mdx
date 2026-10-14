@@ -40,15 +40,15 @@ claude mcp add --transport http arxivv https://mcp.arxivv.org/mcp
 
 `paper` is any paper reference: `1706.03762`, `1706.03762v7` or `hep-th/9901001`. Without a version, the latest is used.
 
-| Tool           | Input                           | Output                                                                      |
-| -------------- | ------------------------------- | --------------------------------------------------------------------------- |
-| `outline`      | `{ paper, wait? }`              | [`Outline`](/json#outline) as JSON                                          |
-| `read`         | `{ paper, anchor, maxTokens? }` | One section's Markdown, heading included                                    |
-| `cite`         | `{ paper, anchor }`             | `{ text, url }`: plain text of one paragraph or section and a stable URL    |
-| `references`   | `{ paper, id? }`                | `{ idv, references: Reference[] }`, or one `Reference` when `id` is given   |
-| `figure`       | `{ paper, anchor }`             | [`FigureJson`](/json#other-shapes), or `TableJson` for a table              |
-| `equation`     | `{ paper, anchor }`             | `{ id, number, latex }`; `number` is `null` when the equation is unnumbered |
-| `search_paper` | `{ paper, query, limit? }`      | `[{ anchor, sectionId, snippet }]`: the best-matching paragraphs            |
+| Tool           | Input                           | Output                                                                                           |
+| -------------- | ------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `outline`      | `{ paper, wait? }`              | [`Outline`](/json#outline) as JSON                                                               |
+| `read`         | `{ paper, anchor, maxTokens? }` | One section's Markdown, heading included                                                         |
+| `cite`         | `{ paper, anchor }`             | `{ text, url, anchor }`: plain text of one paragraph or section, its section URL and resolved id |
+| `references`   | `{ paper, id? }`                | `{ idv, references: Reference[] }`, or one `Reference` when `id` is given                        |
+| `figure`       | `{ paper, anchor }`             | [`FigureJson`](/json#other-shapes), or `TableJson` for a table                                   |
+| `equation`     | `{ paper, anchor }`             | `{ id, number, latex }`; `number` is `null` when the equation is unnumbered                      |
+| `search_paper` | `{ paper, query, limit? }`      | `[{ anchor, sectionId, snippet }]`: the best-matching paragraphs                                 |
 
 ### Arguments
 
@@ -67,7 +67,7 @@ claude mcp add --transport http arxivv https://mcp.arxivv.org/mcp
 ### Behaviour
 
 - **`read` truncation:** output longer than `maxTokens × 4` characters is cut and ends with `…[truncated: N more tokens; fetch /1706.03762v7/sections/S3.2.md]`.
-- **`cite` URL:** `https://arxivv.org/<idv>/sections/<sectionId>.md#<id>`. `<idv>` is the resolved version, `<sectionId>` the enclosing section's id and `<id>` the cited node, e.g. `https://arxivv.org/1706.03762v7/sections/S3.SS2.md#S3.SS2.p1`.
+- **`cite` URL:** `url` is `https://arxivv.org/<idv>/sections/<sectionId>.md`, where `<idv>` is the resolved version and `<sectionId>` the enclosing section's id. `anchor` is the cited node's id. For example, `S3.SS2.p1` returns `url: "https://arxivv.org/1706.03762v7/sections/S3.SS2.md"` and `anchor: "S3.SS2.p1"`. The Markdown has no in-page anchors, so the URL carries no fragment.
 - **`figure` resolves tables too:** `T<n>` and table ids return a `TableJson` with its cells.
 - **`search_paper` ranking:** the query is split on whitespace into lowercase terms. Paragraphs that contain more distinct terms rank first, then those with more total occurrences. Each snippet is about 150 characters either side of the first match. It searches one paper, by substring; it is not semantic.
 - **Errors:** a failed call returns `isError: true` with text such as `not-found: Unknown paper 1706.99999` (the HTTP [error code](/errors-and-limits) and detail).
