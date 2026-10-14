@@ -1,0 +1,127 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`renderMarkdown > matches the 1706.03762v7 snapshot 1`] = `
+"---
+arxiv: "1706.03762"
+version: 7
+title: "Attention Is All You Need"
+authors: "Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones, Aidan N. Gomez, Łukasz Kaiser, Illia Polosukhin"
+url: "https://arxiv.org/abs/1706.03762v7"
+---
+
+# Attention Is All You Need
+
+## Abstract
+
+The dominant sequence transduction models are based on complex recurrent or convolutional neural networks that include an encoder and a decoder. The best performing models also connect the encoder and decoder through an attention mechanism. We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely. Experiments on two machine translation tasks show these models to be superior in quality while being more parallelizable and requiring significantly less time to train. Our model achieves 28.4 BLEU on the WMT 2014 English-to-German translation task, improving over the existing best results, including ensembles, by over 2 BLEU. On the WMT 2014 English-to-French translation task, our model establishes a new single-model state-of-the-art BLEU score of 41.8 after training for 3.5 days on eight GPUs, a small fraction of the training costs of the best models from the literature. We show that the Transformer generalizes well to other tasks by applying it successfully to English constituency parsing both with large and limited training data.
+
+Provided proper attribution is provided, Google hereby grants permission to reproduce the tables and figures in this paper solely for use in journalistic or scholarly works.
+
+## 1 Introduction {#S1}
+
+Recurrent neural networks, long short-term memory [13] and gated recurrent [7] neural networks in particular, have been firmly established as state of the art approaches in sequence modeling and transduction problems such as language modeling and machine translation [35, 2, 5]. Numerous efforts have since continued to push the boundaries of recurrent language models and encoder-decoder architectures [38, 24, 15].
+
+Recurrent models typically factor computation along the symbol positions of the input and output sequences. Aligning the positions to steps in computation time, they generate a sequence of hidden states $h_{t}$, as a function of the previous hidden state $h_{t-1}$ and the input for position $t$. This inherently sequential nature precludes parallelization within training examples, which becomes critical at longer sequence lengths, as memory constraints limit batching across examples. Recent work has achieved significant improvements in computational efficiency through factorization tricks [21] and conditional computation [32], while also improving model performance in case of the latter. The fundamental constraint of sequential computation, however, remains.
+
+Attention mechanisms have become an integral part of compelling sequence modeling and transduction models in various tasks, allowing modeling of dependencies without regard to their distance in the input or output sequences [2, 19]. In all but a few cases [27], however, such attention mechanisms are used in conjunction with a recurrent network.
+
+In this work we propose the Transformer, a model architecture eschewing recurrence and instead relying entirely on an attention mechanism to draw global dependencies between input and output. The Transformer allows for significantly more parallelization and can reach a new state of the art in translation quality after being trained for as little as twelve hours on eight P100 GPUs.
+
+## 2 Background {#S2}
+
+The goal of reducing sequential computation also forms the foundation of the Extended Neural GPU [16], ByteNet [18] and ConvS2S [9], all of which use convolutional neural networks as basic building block, computing hidden representations in parallel for all input and output positions. In these models, the number of operations required to relate signals from two arbitrary input or output positions grows in the distance between positions, linearly for ConvS2S and logarithmically for ByteNet. This makes it more difficult to learn dependencies between distant positions [12]. In the Transformer this is reduced to a constant number of operations, albeit at the cost of reduced effective resolution due to averaging attention-weighted positions, an effect we counteract with Multi-Head Attention as described in section [3.2](#S3.SS2).
+
+Self-attention, sometimes called intra-attention is an attention mechanism relating different positions of a single sequence in order to compute a representation of the sequence. Self-attention has been used successfully in a variety of tasks including reading comprehension, abstractive summarization, textual entailment and learning task-independent sentence representations [4, 27, 28, 22].
+
+End-to-end memory networks are based on a recurrent attention mechanism instead of sequence-aligned recurrence and have been shown to perform well on simple-language question answering and language modeling tasks [34].
+
+To the best of our knowledge, however, the Transformer is the first transduction model relying entirely on self-attention to compute representations of its input and output without using sequence-aligned RNNs or convolution. In the following sections, we will describe the Transformer, motivate self-attention and discuss its advantages over models such as [17, 18] and [9].
+
+## 3 Model Architecture {#S3}
+
+![The Transformer - model architecture.](assets/Figures/ModalNet-21.png)
+
+*Figure 1: The Transformer - model architecture.*
+
+Most competitive neural sequence transduction models have an encoder-decoder structure [5, 2, 35]. Here, the encoder maps an input sequence of symbol representations $(x_{1},...,x_{n})$ to a sequence of continuous representations $\\mathbf{z}=(z_{1},...,z_{n})$. Given $\\mathbf{z}$, the decoder then generates an output sequence $(y_{1},...,y_{m})$ of symbols one element at a time. At each step the model is auto-regressive [10], consuming the previously generated symbols as additional input when generating the next.
+
+The Transformer follows this overall architecture using stacked self-attention and point-wise, fully connected layers for both the encoder and decoder, shown in the left and right halves of Figure [1](#S3.F1), respectively.
+
+### 3.1 Encoder and Decoder Stacks {#S3.SS1}
+
+##### Encoder: {#S3.SS1.SSS0.Px1}
+
+The encoder is composed of a stack of $N=6$ identical layers. Each layer has two sub-layers. The first is a multi-head self-attention mechanism, and the second is a simple, position-wise fully connected feed-forward network. We employ a residual connection [11] around each of the two sub-layers, followed by layer normalization [1]. That is, the output of each sub-layer is $\\mathrm{LayerNorm}(x+\\mathrm{Sublayer}(x))$, where $\\mathrm{Sublayer}(x)$ is the function implemented by the sub-layer itself. To facilitate these residual connections, all sub-layers in the model, as well as the embedding layers, produce outputs of dimension $d_{\\text{model}}=512$.
+
+##### Decoder: {#S3.SS1.SSS0.Px2}
+
+The decoder is also composed of a stack of $N=6$ identical layers. In addition to the two sub-layers in each encoder layer, the decoder inserts a third sub-layer, which performs multi-head attention over the output of the encoder stack. Similar to the encoder, we employ residual connections around each of the sub-layers, followed by layer normalization. We also modify the self-attention sub-layer in the decoder stack to prevent positions from attending to subsequent positions. This masking, combined with fact that the output embeddings are offset by one position, ensures that the predictions for position $i$ can depend only on the known outputs at positions less than $i$.
+
+### 3.2 Attention {#S3.SS2}
+
+An attention function can be described as mapping a query and a set of key-value pairs to an output, where the query, keys, values, and output are all vectors. The output is computed as a weighted sum of the values, where the weight assigned to each value is computed by a compatibility function of the query with the corresponding key.
+"
+`;
+
+exports[`renderMarkdown > matches the 2610.13987v1 snapshot 1`] = `
+"---
+arxiv: "2610.13987"
+version: 1
+title: "Forbidding r-extension of C_{4} – a counterexample of the Anstee-Sali conjecture"
+authors: "Richard P. Anstee, Attila Sali, Pei Wu"
+url: "https://arxiv.org/abs/2610.13987v1"
+---
+
+# Forbidding $r$-extension of $C_{4}$ – a counterexample of the Anstee-Sali conjecture
+
+## Abstract
+
+In this note we prove $\\mathrm{forb}(n,\\mathbf{1}_{r-2}\\times C_{4})=\\Theta(n^{r-1/2})$, thus providing a series of counterexamples of a 2005 conjecture of the first two authors. Here $\\mathbf{1}_{r-2}\\times C_{4}$ is the $r$-extension of the 4-cycle, that is the $r$-uniform hypergraph of four edges obtained by joining a set of $r-2$ vertices to each edge of $C_{4}$. $\\mathrm{forb}(n,F)$ is the largest number of edges of a simple hypergraph $G$ on $n$ vertices without *trace* (induced subhypergraph) $F$.
+
+## 1 Introduction {#S1}
+
+An $n\\times m$ matrix $A$ is said to be *simple* if it is a (0,1)-matrix with no repeated columns. There is a natural correspondence between columns of $A$ and subsets of $[n]$. We use matrix terminology as follows. Let $\\|A\\|$ be the number of columns of $A$. For a given matrix $F$, we say $F$ is a *configuration* in $A$, denoted $F\\prec A$, if there is a submatrix of $A$ which is a row and column permutation of $F$. Note that in the language of set systems a configuration corresponds to a *trace*, or induced subhypergraph. Define
+
+$\${\\mathrm{Avoid}}(m,F)=\\left\\{A\\,|\\,A\\hbox{ is }m\\hbox{-rowed and simple},F\\not\\prec A\\right\\},$$
+
+$\${\\mathrm{forb}}(m,F)=\\max_{A\\in{\\mathrm{Avoid}}(m,F)}\\|A\\|.$$
+
+A matrix $A\\in{\\mathrm{Avoid}}(m,F)$ is called *extremal* if $\\|A\\|={\\mathrm{forb}}(m,F)$ and let
+
+$\${\\mathrm{Ext}}(m,F)=\\{A\\in{\\mathrm{Avoid}}(m,F)\\,|\\,\\|A\\|={\\mathrm{forb}}(m,F)\\}.$$
+
+Many results are in a survey [AS25]. A conjecture was formulated in [AS05] on the order of magnitude of \${\\mathrm{forb}}(m,F)$.
+
+**Definition 1.**
+
+*Let $A$ be an $m_{1}\\times n_{1}$ simple matrix and let $B$ be an $m_{2}\\times n_{2}$ simple matrix. Then $A\\times B$ denotes the $(m_{1}+m_{2})\\times(n_{1}n_{2})$ simple matrix each column consisting of a column of $A$ placed on a column of $B$ and this is done in all possible ways.*
+
+Let $A_{i}$ be an $n_{i}\\times m_{i}$ simple matrix for $1\\leq i\\leq t$. The $t$-fold product $A=A_{1}\\times A_{2}\\times\\cdots\\times A_{t}$ is an $(\\sum_{i=1}^{t}n_{i})\\times(\\Pi_{i=1}^{t}m_{i})$ simple matrix. Let $I_{h}$ denote the $h\\times h$ identity matrix and $I_{h}^{c}$ denotes its (0,1)-complement. Let $T_{h}$ denote the $h\\times h$ *triangular* matrix, that is 1’s on or above the diagonal and 0’s below. Note that if each $A_{i}$ in the $t$-fold product above is of size $n/t\\times n/t$ then the $t$-fold product has $n$ rows and $\\Theta(n^{t})$ columns. Since we are only interested in the sizes up to a constant factor, we may always assume that $n$ is divisible by the number of terms in the product. Let $F$ be a $k\\times\\ell$ (0,1)-matrix.
+
+**Definition 2.**
+
+*Let $X(F)$ be the smallest $p$ so that $F$ is a configuration in $A_{1}\\times A_{2}\\times\\cdots\\times A_{p}$ for every choice of $A_{i}$ as either $I_{n/p}$, $I_{n/p}^{c}$ or $T_{n/p}$. Alternatively, assuming $F$ is not a configuration in at least one of $I$, $I^{c}$, $T$, then $X(F)-1$ is the largest choice of $p$ so that $F$ is not a configuration in $A_{1}\\times A_{2}\\times\\cdots\\times A_{p}$ for some choice of $A_{i}$ as either $I_{n/p}$, $I_{n/p}^{c}$ or $T_{n/p}$.*
+
+**Conjecture 3.**
+
+[AS05]
+
+$\${\\mathrm{forb}}(n,F)=\\Theta(n^{X(F)-1}).$$
+
+In the present paper we prove
+
+**Theorem 4.**
+
+*Let $\\mathbf{1}_{k}$ denote the $k\\times 1$ column of 1’s and $C_{4}$ denote the $4\\times 4$ incidence matrix of a four cycle. Then for $r\\geq 4$ we have*
+
+$$\\mathrm{forb}(n,\\mathbf{1}_{r-2}\\times C_{4})=\\Theta(n^{r-1/2}.)$$
+
+The lower bound in Theorem [4](#Thmtheorem4) was found using AI [Wu26].
+
+**Proposition 5.**
+
+*We have that for $r\\geq 4$*
+
+$$X(\\mathbf{1}_{r-2}\\times C_{4})=r.$$
+"
+`;

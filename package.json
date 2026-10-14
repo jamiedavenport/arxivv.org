@@ -1,0 +1,47 @@
+{
+  "name": "arxivv",
+  "private": true,
+  "workspaces": {
+    "packages": [
+      "apps/*",
+      "packages/*"
+    ],
+    "catalog": {
+      "effect": "4.0.4",
+      "@effect/vitest": "4.0.4",
+      "typescript": "7.0.2",
+      "vitest": "5.0.4",
+      "@cloudflare/workers-types": "5.20261014.1",
+      "hono": "4.13.13",
+      "zod": "4.6.7"
+    },
+    "catalogs": {
+      "workers": {
+        "vitest": "4.1.11",
+        "@cloudflare/vitest-plugin": "1.4.2"
+      }
+    }
+  },
+  "type": "module",
+  "scripts": {
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "build": "turbo run build",
+    "lint": "oxlint",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "alchemy": "alchemy",
+    "deploy": "alchemy deploy --stage prod --yes",
+    "dev": "alchemy dev --stage dev",
+    "plan": "alchemy plan --stage prod"
+  },
+  "devDependencies": {
+    "alchemy": "2.0.0-beta.83",
+    "oxfmt": "0.73.0",
+    "oxlint": "1.88.0",
+    "oxlint-tsgolint": "7.0.2004",
+    "turbo": "2.11.8",
+    "typescript": "catalog:"
+  },
+  "packageManager": "bun@1.4.3"
+}

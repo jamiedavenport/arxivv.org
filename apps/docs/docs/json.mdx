@@ -1,0 +1,169 @@
+---
+title: JSON schema
+description: The PaperJson and Outline shapes, a trimmed example for 1706.03762, and the schema 1 compatibility promise.
+sidebar:
+  order: 5
+---
+
+`/1706.03762.json` returns a `PaperJson`. `/1706.03762/outline.json` returns an `Outline`. Both carry `schema: 1`.
+
+## PaperJson
+
+| Field                                   | Type                            | Notes                                                                                                                                                  |
+| --------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `schema`                                | `1`                             | Major schema version                                                                                                                                   |
+| `id`, `version`, `latestVersion`, `idv` |                                 | `"1706.03762"`, `7`, `7`, `"1706.03762v7"`                                                                                                             |
+| `urls.arxiv`                            | `{ abs, pdf, html }`            | arXiv URLs for this version                                                                                                                            |
+| `urls.arxivv`                           | `{ json, md, txt, outline }`    | arXivv URLs for this version                                                                                                                           |
+| `metadata`                              | object                          | From arXiv: `title`, `authors`, `abstract`, `categories`, `primaryCategory`, `license?`, `doi?`, `journalRef?`, `comments?`, `reportNo?`, `versions[]` |
+| `build`                                 | object                          | `source`, `builder`, `builtAt`, `quality: { score, stats }`                                                                                            |
+| `tokens`                                | `{ approx, method: "chars/4" }` | [Approximate](/inferred#token-counts)                                                                                                                  |
+| `content`                               | `Document`                      | The [document tree](/document-model)                                                                                                                   |
+| `inferred`                              | `Inferred`                      | See [inferred metadata](/inferred)                                                                                                                     |
+
+```json
+{
+  "schema": 1,
+  "id": "1706.03762",
+  "version": 7,
+  "latestVersion": 7,
+  "idv": "1706.03762v7",
+  "urls": {
+    "arxiv": {
+      "abs": "https://arxiv.org/abs/1706.03762v7",
+      "pdf": "https://arxiv.org/pdf/1706.03762v7",
+      "html": "https://arxiv.org/html/1706.03762v7"
+    },
+    "arxivv": {
+      "json": "https://arxivv.org/1706.03762v7.json",
+      "md": "https://arxivv.org/1706.03762v7.md",
+      "txt": "https://arxivv.org/1706.03762v7.txt",
+      "outline": "https://arxivv.org/1706.03762v7/outline.json"
+    }
+  },
+  "metadata": {
+    "title": "Attention Is All You Need",
+    "authors": "Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones, Aidan N. Gomez, Lukasz Kaiser, Illia Polosukhin",
+    "abstract": "The dominant sequence transduction models are based on ...",
+    "categories": ["cs.CL", "cs.LG"],
+    "primaryCategory": "cs.CL",
+    "versions": [{ "version": 1, "submittedAt": "2017-06-12T17:57:34Z" }]
+  },
+  "build": {
+    "source": "arxiv-html",
+    "builder": "0.1.0",
+    "builtAt": "2026-10-14T09:00:00Z",
+    "quality": { "score": 0.97, "stats": { "errors": 1, "sections": 7 } }
+  },
+  "tokens": { "approx": 10240, "method": "chars/4" },
+  "content": {
+    "title": [{ "type": "text", "text": "Attention Is All You Need" }],
+    "body": [
+      {
+        "type": "section",
+        "id": "S1",
+        "level": 1,
+        "number": "1",
+        "title": [{ "type": "text", "text": "Introduction" }],
+        "children": [
+          {
+            "type": "paragraph",
+            "id": "S1.p1",
+            "content": [{ "type": "text", "text": "Recurrent neural networks ..." }]
+          }
+        ]
+      }
+    ]
+  },
+  "inferred": { "status": "pending", "queuedAt": "2026-10-14T09:00:01Z" }
+}
+```
+
+Fields and arrays are trimmed in this example.
+
+## Outline
+
+| Field                                                  | Type                                              | Notes                            |
+| ------------------------------------------------------ | ------------------------------------------------- | -------------------------------- |
+| `schema`, `id`, `version`, `idv`                       |                                                   | As in `PaperJson`                |
+| `title`, `authors[]`, `primaryCategory`, `submittedAt` |                                                   |                                  |
+| `inferred`                                             | `{ status, tldr?, contributions?, paperType? }`   | Present once `status` is `ready` |
+| `tokens`                                               | `{ approx, method }`                              | Whole paper                      |
+| `abstract`                                             | string                                            |                                  |
+| `sections[]`                                           | `{ id, alias, number?, title, tokens, children }` | Nested; `tokens` per section     |
+| `figures[]`, `tables[]`                                | `{ id, number?, caption }`                        |                                  |
+| `equations`, `references`                              | number                                            | Counts                           |
+
+```json
+{
+  "schema": 1,
+  "id": "1706.03762",
+  "version": 7,
+  "idv": "1706.03762v7",
+  "title": "Attention Is All You Need",
+  "authors": ["Ashish Vaswani", "Noam Shazeer"],
+  "primaryCategory": "cs.CL",
+  "submittedAt": "2017-06-12T17:57:34Z",
+  "inferred": {
+    "status": "ready",
+    "tldr": "Introduces the Transformer ...",
+    "paperType": "method"
+  },
+  "tokens": { "approx": 10240, "method": "chars/4" },
+  "abstract": "The dominant sequence transduction models ...",
+  "sections": [
+    {
+      "id": "S3",
+      "alias": "S3",
+      "number": "3",
+      "title": "Model Architecture",
+      "tokens": 3100,
+      "children": [
+        {
+          "id": "S3.SS2",
+          "alias": "S3.2",
+          "number": "3.2",
+          "title": "Attention",
+          "tokens": 1200,
+          "children": []
+        }
+      ]
+    }
+  ],
+  "figures": [{ "id": "S3.F1", "number": "1", "caption": "The Transformer - model architecture." }],
+  "tables": [
+    { "id": "S6.T2", "number": "2", "caption": "The Transformer achieves better BLEU scores ..." }
+  ],
+  "equations": 3,
+  "references": 40
+}
+```
+
+## Other shapes
+
+| Endpoint                      | Shape                                                         |
+| ----------------------------- | ------------------------------------------------------------- |
+| `/1706.03762/references.json` | `{ schema, idv, references: Reference[] }`                    |
+| `/1706.03762/figures.json`    | `{ schema, idv, figures: FigureJson[], tables: TableJson[] }` |
+| `/1706.03762/figures/F2.json` | `FigureJson`                                                  |
+
+| Type         | Fields                                                                                                      |
+| ------------ | ----------------------------------------------------------------------------------------------------------- |
+| `Reference`  | `id`, `number?`, `text`, `content`, `arxivId?`, `doi?`, `url?`                                              |
+| `FigureJson` | `id`, `number?`, `caption`, `images: [{ url, alt? }]`, `referencedBy` (ids of paragraphs that reference it) |
+
+## Compatibility
+
+The `schema` field and the `X-Arxivv-Schema` header carry the major version.
+
+| Change             | Within schema 1? |
+| ------------------ | ---------------- |
+| New optional field | Yes              |
+| New node type      | Yes              |
+| Rename or removal  | No: new major    |
+| Structural change  | No: new major    |
+
+- Ignore fields and node types you do not recognise.
+- A new major ships alongside the old one.
+- The old major stays available for a 6-month deprecation period.
+- MCP tools and the [API reference](/api) follow the same version.

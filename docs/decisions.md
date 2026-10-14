@@ -3,46 +3,57 @@
 Technical decisions for arXivv. Newest at the bottom. Change a decision by
 adding a new entry that supersedes it.
 
-| #   | Date       | Decision                     | Status   |
-| --- | ---------- | ---------------------------- | -------- |
-| 1   | 2026-10-14 | Drop-in API + own formats    | Accepted |
-| 2   | 2026-10-14 | Cloudflare                   | Accepted |
-| 3   | 2026-10-14 | R2 as artifact store         | Accepted |
-| 4   | 2026-10-14 | Postgres via Hyperdrive      | Accepted |
-| 5   | 2026-10-14 | TypeScript first             | Accepted |
-| 6   | 2026-10-14 | One pipeline, many triggers  | Accepted |
-| 7   | 2026-10-14 | On-demand prototype          | Superseded by 22 |
-| 8   | 2026-10-14 | Claude for inferred metadata | Accepted |
-| 9   | 2026-10-14 | Monorepo toolchain           | Accepted |
-| 10  | 2026-10-14 | Effect + Alchemy + Axiom     | Accepted |
-| 11  | 2026-10-14 | Hono + Drizzle               | Accepted |
-| 12  | 2026-10-14 | Anthropic SDK, no AI framework | Accepted |
-| 13  | 2026-10-14 | Stateless MCP server         | Accepted |
-| 14  | 2026-10-14 | Document tree as canonical format | Accepted |
-| 15  | 2026-10-14 | Overview in one call         | Accepted |
-| 16  | 2026-10-14 | Figures for every model      | Accepted |
-| 17  | 2026-10-14 | Effect v4                    | Accepted |
-| 18  | 2026-10-14 | Neon Postgres                | Accepted |
-| 19  | 2026-10-14 | Docs site via Blume          | Accepted |
-| 20  | 2026-10-14 | Tree sources and converters  | Accepted |
-| 21  | 2026-10-14 | Storage layers               | Accepted |
-| 22  | 2026-10-14 | Production, on-demand        | Accepted |
-| 23  | 2026-10-14 | JSON compatibility           | Amended by 36 |
-| 24  | 2026-10-14 | Version semantics            | Accepted |
-| 25  | 2026-10-14 | Open access, ready to limit  | Amended by 34, 36 |
-| 26  | 2026-10-14 | First-request behaviour      | Accepted |
-| 27  | 2026-10-14 | Quality score                | Accepted |
-| 28  | 2026-10-14 | API contract                 | Accepted |
-| 29  | 2026-10-14 | Environments and CI/CD       | Amended by 35 |
-| 30  | 2026-10-14 | Testing                      | Accepted |
-| 31  | 2026-10-14 | Service targets and alerting | Amended by 34 |
-| 32  | 2026-10-14 | Monorepo layout              | Accepted |
-| 33  | 2026-10-14 | Secrets in Infisical         | Amended by 35 |
-| 34  | 2026-10-14 | No Claude spending cap       | Accepted |
-| 35  | 2026-10-14 | Local + production only      | Accepted |
-| 36  | 2026-10-14 | Launch limits                | Accepted |
-| 37  | 2026-10-14 | Single Axiom dataset         | Accepted |
-| 38  | 2026-10-14 | arXiv client identity        | Accepted |
+| #   | Date       | Decision                                      | Status            |
+| --- | ---------- | --------------------------------------------- | ----------------- |
+| 1   | 2026-10-14 | Drop-in API + own formats                     | Accepted          |
+| 2   | 2026-10-14 | Cloudflare                                    | Accepted          |
+| 3   | 2026-10-14 | R2 as artifact store                          | Accepted          |
+| 4   | 2026-10-14 | Postgres via Hyperdrive                       | Accepted          |
+| 5   | 2026-10-14 | TypeScript first                              | Accepted          |
+| 6   | 2026-10-14 | One pipeline, many triggers                   | Accepted          |
+| 7   | 2026-10-14 | On-demand prototype                           | Superseded by 22  |
+| 8   | 2026-10-14 | Claude for inferred metadata                  | Accepted          |
+| 9   | 2026-10-14 | Monorepo toolchain                            | Accepted          |
+| 10  | 2026-10-14 | Effect + Alchemy + Axiom                      | Accepted          |
+| 11  | 2026-10-14 | Hono + Drizzle                                | Accepted          |
+| 12  | 2026-10-14 | Anthropic SDK, no AI framework                | Accepted          |
+| 13  | 2026-10-14 | Stateless MCP server                          | Accepted          |
+| 14  | 2026-10-14 | Document tree as canonical format             | Accepted          |
+| 15  | 2026-10-14 | Overview in one call                          | Accepted          |
+| 16  | 2026-10-14 | Figures for every model                       | Accepted          |
+| 17  | 2026-10-14 | Effect v4                                     | Accepted          |
+| 18  | 2026-10-14 | Neon Postgres                                 | Accepted          |
+| 19  | 2026-10-14 | Docs site via Blume                           | Accepted          |
+| 20  | 2026-10-14 | Tree sources and converters                   | Accepted          |
+| 21  | 2026-10-14 | Storage layers                                | Accepted          |
+| 22  | 2026-10-14 | Production, on-demand                         | Accepted          |
+| 23  | 2026-10-14 | JSON compatibility                            | Amended by 36     |
+| 24  | 2026-10-14 | Version semantics                             | Accepted          |
+| 25  | 2026-10-14 | Open access, ready to limit                   | Amended by 34, 36 |
+| 26  | 2026-10-14 | First-request behaviour                       | Accepted          |
+| 27  | 2026-10-14 | Quality score                                 | Accepted          |
+| 28  | 2026-10-14 | API contract                                  | Accepted          |
+| 29  | 2026-10-14 | Environments and CI/CD                        | Amended by 35     |
+| 30  | 2026-10-14 | Testing                                       | Accepted          |
+| 31  | 2026-10-14 | Service targets and alerting                  | Amended by 34     |
+| 32  | 2026-10-14 | Monorepo layout                               | Accepted          |
+| 33  | 2026-10-14 | Secrets in Infisical                          | Amended by 35     |
+| 34  | 2026-10-14 | No Claude spending cap                        | Accepted          |
+| 35  | 2026-10-14 | Local + production only                       | Accepted          |
+| 36  | 2026-10-14 | Launch limits                                 | Accepted          |
+| 37  | 2026-10-14 | Single Axiom dataset                          | Accepted          |
+| 38  | 2026-10-14 | arXiv client identity                         | Accepted          |
+| 39  | 2026-10-14 | v1 sources: arXiv HTML only                   | Accepted          |
+| 40  | 2026-10-14 | latexml-oxide for the fallback                | Accepted          |
+| 41  | 2026-10-14 | Toolchain versions (amends 9)                 | Accepted          |
+| 42  | 2026-10-14 | Drizzle + pg, Effect wrapper                  | Accepted          |
+| 43  | 2026-10-14 | Workers Cache for responses                   | Accepted          |
+| 44  | 2026-10-14 | Coalescing and arXiv gate via Durable Objects | Accepted          |
+| 45  | 2026-10-14 | Approximate token counts                      | Accepted          |
+| 46  | 2026-10-14 | Alchemy state and auth                        | Accepted          |
+| 47  | 2026-10-14 | Effect v4 conventions                         | Accepted          |
+| 48  | 2026-10-14 | MCP on its own host                           | Accepted          |
+| 49  | 2026-10-14 | Flat migrations directory                     | Accepted          |
 
 ## 1. Drop-in API + own formats
 
@@ -119,16 +130,16 @@ tooling needs native binaries that Workers cannot run.
 
 ## 9. Monorepo toolchain
 
-| Tool                                      | Role                                    |
-| ----------------------------------------- | --------------------------------------- |
-| Bun                                       | Package manager and script runner       |
-| Turborepo                                 | Task graph and caching (all tasks)      |
-| Mise                                      | Tool versions only                      |
-| Oxlint                                    | Linting, type-aware rules on            |
-| Oxfmt                                     | Formatting, exact version pinned (0.x)  |
-| tsgo                                      | Type checking                           |
-| Vitest + `@cloudflare/vitest-pool-workers`| Tests inside the Workers runtime        |
-| Workers runtime                           | Production; Bun is not used at runtime  |
+| Tool                                       | Role                                   |
+| ------------------------------------------ | -------------------------------------- |
+| Bun                                        | Package manager and script runner      |
+| Turborepo                                  | Task graph and caching (all tasks)     |
+| Mise                                       | Tool versions only                     |
+| Oxlint                                     | Linting, type-aware rules on           |
+| Oxfmt                                      | Formatting, exact version pinned (0.x) |
+| tsgo                                       | Type checking                          |
+| Vitest + `@cloudflare/vitest-pool-workers` | Tests inside the Workers runtime       |
+| Workers runtime                            | Production; Bun is not used at runtime |
 
 **Why:** fast, minimal toolchain. Tests need the real Workers runtime, so Vitest
 over `bun test`.
@@ -286,11 +297,11 @@ TeX Live (several GB), which may strain Containers image limits.
 
 Per paper version in R2, under `papers/{id}/v{n}/`:
 
-| Layer      | Key              | Contents                                                   | Rebuilt when            |
-| ---------- | ---------------- | ---------------------------------------------------------- | ----------------------- |
-| Raw        | `raw/…`          | arXiv HTML and assets, source tarball, PDF, metadata       | Never (arXiv versions are immutable) |
-| Tree       | `tree.json`      | Canonical tree + schema version, builder version, source, quality | Builder or source changes |
-| Inferred   | `inferred.json`  | LLM fields + model and prompt version                      | Model or prompts change |
+| Layer    | Key             | Contents                                                          | Rebuilt when                         |
+| -------- | --------------- | ----------------------------------------------------------------- | ------------------------------------ |
+| Raw      | `raw/…`         | arXiv HTML and assets, source tarball, PDF, metadata              | Never (arXiv versions are immutable) |
+| Tree     | `tree.json`     | Canonical tree + schema version, builder version, source, quality | Builder or source changes            |
+| Inferred | `inferred.json` | LLM fields + model and prompt version                             | Model or prompts change              |
 
 - Renderings (`.md`, `.txt`, sections, outline) are rendered at the edge from the
   tree and held in Cloudflare's cache. Only bulk dumps are pre-rendered.
@@ -431,18 +442,18 @@ can only fetch plain URLs.
 
 ## 32. Monorepo layout
 
-| Path                 | Contents                                         |
-| -------------------- | ------------------------------------------------ |
-| `apps/edge`          | Hono Worker: drop-in routes and our formats      |
-| `apps/mcp`           | MCP server                                       |
-| `apps/pipeline`      | Queue consumers: build, fallback, enrich         |
-| `apps/docs`          | Docs site (Blume)                                |
-| `containers/latexml` | Our own LaTeXML runner                           |
-| `packages/schema`    | Effect Schema: tree, metadata, API types         |
-| `packages/tree`      | Tree builder and renderers                       |
-| `packages/db`        | Drizzle schema, migrations, queries              |
-| `packages/arxiv`     | Rate-limited arXiv client                        |
-| `packages/infra`     | Alchemy resources and stages                     |
+| Path                 | Contents                                    |
+| -------------------- | ------------------------------------------- |
+| `apps/edge`          | Hono Worker: drop-in routes and our formats |
+| `apps/mcp`           | MCP server                                  |
+| `apps/pipeline`      | Queue consumers: build, fallback, enrich    |
+| `apps/docs`          | Docs site (Blume)                           |
+| `containers/latexml` | Our own LaTeXML runner                      |
+| `packages/schema`    | Effect Schema: tree, metadata, API types    |
+| `packages/tree`      | Tree builder and renderers                  |
+| `packages/db`        | Drizzle schema, migrations, queries         |
+| `packages/arxiv`     | Rate-limited arXiv client                   |
+| `packages/infra`     | Alchemy resources and stages                |
 
 **Why:** MCP deploys independently and can move to Agents SDK later. One tree
 package means Markdown renders identically in edge, pipeline and MCP.
@@ -508,3 +519,130 @@ production views.
 
 **Why:** arXiv asks automated clients to identify themselves with a contact
 address, so they can reach us instead of blocking us.
+
+## 39. v1 sources: arXiv HTML only
+
+Amends decisions 20 and 22.
+
+- v1 builds trees from arXiv's HTML only. The LaTeXML fallback is a typed stub
+  (`source: "latexml-oxide"` reserved; build job returns `FallbackUnavailable`).
+- Quality score, `source` field and the fallback trigger stay in place, so wiring
+  the container in later is additive.
+- v1 fetches only `/html/{idv}` (and its figure assets) and OAI-PMH. `/src` is not
+  fetched; arXiv's `robots.txt` disallows it for bots.
+
+**Why:** running LaTeXML needs a Container image, which needs Docker to build;
+none locally. HTML covers ~97% of papers for launch.
+
+## 40. latexml-oxide for the fallback
+
+- When the fallback ships, use `latexml-oxide` (Rust port of LaTeXML, CC0,
+  what arXiv itself now runs: median 3 s/paper, P99 35 s, 1.8 GB image).
+- Image: `FROM ghcr.io/dginev/latexml-oxide:<ver>` plus a thin HTTP wrapper,
+  built in GitHub Actions and pushed to `registry.cloudflare.com`; Alchemy
+  references it by digest (no local Docker).
+- Invocation mirrors arXiv's: `--whatsin=directory --pmml --mathtex
+  --noinvisibletimes --format=html5 --nodefaultresources --timeout=180
+  --max-memory=6144 --preload=ar5iv.sty`.
+- Instance: custom 1 vCPU / 4–6 GiB / 20 GB disk; `sleepAfter` 60 s.
+
+## 41. Toolchain versions
+
+Amends decision 9. Verified 2026-10-14.
+
+| Tool          | Version                                      | Note                                                           |
+| ------------- | -------------------------------------------- | -------------------------------------------------------------- |
+| Bun           | 1.4.3                                        |                                                                |
+| Node          | 24.21.0                                      | Needed on PATH for the Alchemy CLI shebang                     |
+| TypeScript    | 7.0.2                                        | Native compiler; `tsc`. Replaces tsgo                          |
+| Turborepo     | 2.11.8                                       |                                                                |
+| Oxlint        | 1.88.0 + oxlint-tsgolint 7.0.2004            | Type-aware on                                                  |
+| Oxfmt         | 0.73.0                                       | Exact pin                                                      |
+| Vitest        | 4.1.11 for Workers packages, 5.0.4 elsewhere | `@cloudflare/vitest-plugin` 1.4.2 replaces the deprecated pool |
+| Effect        | 4.0.4                                        |                                                                |
+| Alchemy       | 2.0.0-beta.83                                | Exact pin; beta churn                                          |
+| Hono          | 4.13.13                                      | Default router; extension inside the regex param               |
+| MCP           | `@modelcontextprotocol/server` 2.3.1         | Stateless by design (spec 2026-07-28)                          |
+| Anthropic SDK | 0.133.0                                      |                                                                |
+| Blume         | 2.2.3                                        |                                                                |
+| workers-types | 5.x                                          | No compat-date variants; pin exact                             |
+
+## 42. Drizzle + pg, Effect wrapper
+
+- Driver: node-postgres (`pg`) via `drizzle-orm/node-postgres`. Cloudflare says
+  Postgres.js + Drizzle over Hyperdrive is unsupported.
+- Hyperdrive origin: Neon **direct** endpoint (not the pooler). New `pg.Client`
+  per request; never global.
+- No published Drizzle–Effect 4 integration yet (drizzle 1.0 rc fix merged, not
+  released). Wrap calls in `Effect.tryPromise` inside a `Db` service; swap in
+  `drizzle-orm/effect-postgres` when it ships.
+- Migrations: drizzle-kit against Neon's direct URL, applied by Alchemy's Neon
+  `migrations` prop at deploy.
+
+## 43. Workers Cache for responses
+
+- Enable Workers Cache on the edge Worker (`cache.enabled`, cross-version). Hits
+  are served without running the Worker, concurrent misses collapse, `Vary`
+  and `stale-while-revalidate` are honoured, purge by `Cache-Tag`.
+- Versioned paper URLs: `public, max-age=31536000, immutable`.
+- Unversioned URLs: `public, max-age=3600, stale-while-revalidate=86400`,
+  `Cache-Tag: paper:{id}`; purged when the harvest sees a new version.
+- Responses with `inferred.status = pending`: `max-age=30`.
+- Any response where a `Prefer` was applied: `no-store`.
+
+## 44. Coalescing and arXiv gate via Durable Objects
+
+- `PaperBuilder` DO, one per paper version: performs the first-request build and
+  dedupes concurrent requests (decision 22).
+- `ArxivGate` DO singleton: token bucket for every outbound arXiv request
+  (default 1 req/s, burst 4, configurable), decision 38 User-Agent.
+- Both live in the edge Worker script; the pipeline Worker reaches them by
+  binding.
+
+## 45. Approximate token counts
+
+- v1 token counts are `ceil(chars / 4)` per node, labelled
+  `{ "approx": n, "method": "chars/4" }`.
+- No local Claude tokenizer exists; OpenAI tokenizers undercount Claude by
+  15–20%. Calibrate against `count_tokens` later if needed.
+
+## 46. Alchemy state and auth
+
+- State store: `Cloudflare.state()` (shared across laptop and CI). Requires the
+  Secrets Store Write token permission (confirmed present).
+- Cloud credentials (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`,
+  `NEON_API_KEY`, `AXIOM_TOKEN`, `AXIOM_DATASET`, `ANTHROPIC_API_KEY`) are read
+  from Infisical by Alchemy; only Infisical bootstrap credentials are in the env.
+- Local: `alchemy profile edit --add Infisical --method universal-auth
+  --set clientId=env:INFISICAL_CLIENT_ID --set clientSecret=env:INFISICAL_CLIENT_SECRET`
+  (one-time). CI: OIDC via `INFISICAL_IDENTITY_ID`, `CI=true`, `--yes`.
+- Deploys of `prod` are serialised with a GitHub `concurrency` group; avoid
+  laptop and CI deploys at the same time (no lock in the state store).
+
+## 47. Effect v4 conventions
+
+- `Context.Service` for services; `static readonly layer`, `layerTest`.
+- `Effect.fn("Name.method")` for traced functions; `Schema.TaggedError` for errors.
+- `ManagedRuntime` memoised per isolate, `env` fed via
+  `ConfigProvider.fromUnknown`; one span per request; OTLP flush in `waitUntil`.
+- Effect OTLP exporter (`effect/observability`) to Axiom for spans and logs;
+  Cloudflare native logs stay on.
+- Source of truth for the API: `node_modules/effect/AGENTS.md` and
+  `node_modules/effect/ai-docs`. v3 idioms (`Context.Tag`, `Effect.Service`,
+  `catchAll`, `Schema.Literal(a, b)`) are not used.
+
+## 48. MCP on its own host
+
+- The MCP Worker serves `mcp.arxivv.org/mcp`. The edge proxies `arxivv.org/mcp*`
+  to it over HTTP (`MCP_URL`), so the documented endpoint stays `arxivv.org/mcp`.
+- MCP reaches the edge through a service binding (`EDGE`).
+
+**Why:** Alchemy async Workers cannot form a binding cycle (edge→mcp→edge hangs
+at stack resolution).
+
+## 49. Flat migrations directory
+
+- drizzle-kit 0.31 writes `packages/db/drizzle/` (with `meta/`), which Alchemy's
+  Neon migration runner rejects. `bun run db:generate` also exports the `.sql`
+  files to `packages/db/migrations/`, which Alchemy applies. A test keeps the
+  two in sync.

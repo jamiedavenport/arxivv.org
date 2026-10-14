@@ -1,0 +1,14 @@
+{
+  "name": "arxivv-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "blume dev",
+    "build": "blume build",
+    "doctor": "blume doctor",
+    "typecheck": "echo skip"
+  },
+  "dependencies": {
+    "blume": "2.2.3"
+  }
+}

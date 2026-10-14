@@ -1,0 +1,23 @@
+{
+  "name": "arxivv-mcp",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@arxivv/infra": "workspace:*",
+    "@arxivv/schema": "workspace:*",
+    "@modelcontextprotocol/server": "2.3.1",
+    "effect": "catalog:",
+    "hono": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "catalog:workers",
+    "@cloudflare/workers-types": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:workers"
+  }
+}

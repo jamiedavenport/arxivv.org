@@ -1,0 +1,1560 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "arXivv API",
+    "version": "0.1.0",
+    "description": "Every arXiv paper as Markdown, JSON and plain text, plus its parts by anchor. Hand-authored placeholder; it will be replaced by the spec generated from `apps/edge`.\n\nOld-style IDs (`hep-th/9901001`) work in every path; they are shown here with a new-style `idv` for brevity."
+  },
+  "servers": [
+    {
+      "url": "https://arxivv.org"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Papers",
+      "description": "Whole-paper renderings: `/{idv}.{md,json,txt}`."
+    },
+    {
+      "name": "Parts",
+      "description": "Parts of a paper under `/{idv}/`."
+    }
+  ],
+  "paths": {
+    "/{idv}.md": {
+      "get": {
+        "operationId": "getPaperMarkdown",
+        "tags": ["Papers"],
+        "summary": "Paper as Markdown",
+        "description": "The whole paper rendered from the document tree: YAML front matter, `# Title`, `## Abstract`, body sections with `{#anchor}` heading ids, LaTeX math, GFM tables, footnotes and a numbered `## References` list.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Idv"
+          },
+          {
+            "$ref": "#/components/parameters/Prefer"
+          },
+          {
+            "$ref": "#/components/parameters/Wait"
+          },
+          {
+            "$ref": "#/components/parameters/Async"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Arxivv-Schema": {
+                "$ref": "#/components/headers/X-Arxivv-Schema"
+              },
+              "X-Arxivv-Version": {
+                "$ref": "#/components/headers/X-Arxivv-Version"
+              },
+              "X-Arxivv-Quality": {
+                "$ref": "#/components/headers/X-Arxivv-Quality"
+              },
+              "X-Arxivv-Source": {
+                "$ref": "#/components/headers/X-Arxivv-Source"
+              },
+              "Link": {
+                "$ref": "#/components/headers/Link"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Preference-Applied": {
+                "$ref": "#/components/headers/Preference-Applied"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              }
+            },
+            "content": {
+              "text/markdown": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "---\narxiv: \"1706.03762\"\nversion: 7\ntitle: Attention Is All You Need\n---\n\n# Attention Is All You Need\n\n## Abstract\n\nThe dominant sequence transduction models...\n"
+              }
+            }
+          },
+          "202": {
+            "$ref": "#/components/responses/Accepted"
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidId"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "$ref": "#/components/responses/Upstream"
+          },
+          "422": {
+            "$ref": "#/components/responses/NoHtml"
+          },
+          "500": {
+            "$ref": "#/components/responses/BuildFailed"
+          }
+        }
+      }
+    },
+    "/{idv}.json": {
+      "get": {
+        "operationId": "getPaperJson",
+        "tags": ["Papers"],
+        "summary": "Paper as JSON",
+        "description": "Metadata, build info, approximate token count, the full document tree and inferred fields (`schema: 1`).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Idv"
+          },
+          {
+            "$ref": "#/components/parameters/Prefer"
+          },
+          {
+            "$ref": "#/components/parameters/Wait"
+          },
+          {
+            "$ref": "#/components/parameters/Async"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Arxivv-Schema": {
+                "$ref": "#/components/headers/X-Arxivv-Schema"
+              },
+              "X-Arxivv-Version": {
+                "$ref": "#/components/headers/X-Arxivv-Version"
+              },
+              "X-Arxivv-Quality": {
+                "$ref": "#/components/headers/X-Arxivv-Quality"
+              },
+              "X-Arxivv-Source": {
+                "$ref": "#/components/headers/X-Arxivv-Source"
+              },
+              "Link": {
+                "$ref": "#/components/headers/Link"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Preference-Applied": {
+                "$ref": "#/components/headers/Preference-Applied"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperJson"
+                }
+              }
+            }
+          },
+          "202": {
+            "$ref": "#/components/responses/Accepted"
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidId"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "$ref": "#/components/responses/Upstream"
+          },
+          "422": {
+            "$ref": "#/components/responses/NoHtml"
+          },
+          "500": {
+            "$ref": "#/components/responses/BuildFailed"
+          }
+        }
+      }
+    },
+    "/{idv}.txt": {
+      "get": {
+        "operationId": "getPaperText",
+        "tags": ["Papers"],
+        "summary": "Paper as plain text",
+        "description": "Markdown with formatting stripped: headings as plain lines, math kept as LaTeX.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Idv"
+          },
+          {
+            "$ref": "#/components/parameters/Prefer"
+          },
+          {
+            "$ref": "#/components/parameters/Wait"
+          },
+          {
+            "$ref": "#/components/parameters/Async"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Arxivv-Schema": {
+                "$ref": "#/components/headers/X-Arxivv-Schema"
+              },
+              "X-Arxivv-Version": {
+                "$ref": "#/components/headers/X-Arxivv-Version"
+              },
+              "X-Arxivv-Quality": {
+                "$ref": "#/components/headers/X-Arxivv-Quality"
+              },
+              "X-Arxivv-Source": {
+                "$ref": "#/components/headers/X-Arxivv-Source"
+              },
+              "Link": {
+                "$ref": "#/components/headers/Link"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Preference-Applied": {
+                "$ref": "#/components/headers/Preference-Applied"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              }
+            },
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "202": {
+            "$ref": "#/components/responses/Accepted"
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidId"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "$ref": "#/components/responses/Upstream"
+          },
+          "422": {
+            "$ref": "#/components/responses/NoHtml"
+          },
+          "500": {
+            "$ref": "#/components/responses/BuildFailed"
+          }
+        }
+      }
+    },
+    "/{idv}/outline.json": {
+      "get": {
+        "operationId": "getOutline",
+        "tags": ["Parts"],
+        "summary": "Paper outline",
+        "description": "Everything an agent needs to plan in one call: title, TL;DR, contributions, paper type, section tree with anchors and token counts, figures and tables.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Idv"
+          },
+          {
+            "$ref": "#/components/parameters/Prefer"
+          },
+          {
+            "$ref": "#/components/parameters/Wait"
+          },
+          {
+            "$ref": "#/components/parameters/Async"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Arxivv-Schema": {
+                "$ref": "#/components/headers/X-Arxivv-Schema"
+              },
+              "X-Arxivv-Version": {
+                "$ref": "#/components/headers/X-Arxivv-Version"
+              },
+              "X-Arxivv-Quality": {
+                "$ref": "#/components/headers/X-Arxivv-Quality"
+              },
+              "X-Arxivv-Source": {
+                "$ref": "#/components/headers/X-Arxivv-Source"
+              },
+              "Link": {
+                "$ref": "#/components/headers/Link"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Preference-Applied": {
+                "$ref": "#/components/headers/Preference-Applied"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Outline"
+                }
+              }
+            }
+          },
+          "202": {
+            "$ref": "#/components/responses/Accepted"
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidId"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "$ref": "#/components/responses/Upstream"
+          },
+          "422": {
+            "$ref": "#/components/responses/NoHtml"
+          },
+          "500": {
+            "$ref": "#/components/responses/BuildFailed"
+          }
+        }
+      }
+    },
+    "/{idv}/sections/{anchor}.md": {
+      "get": {
+        "operationId": "getSection",
+        "tags": ["Parts"],
+        "summary": "One section as Markdown",
+        "description": "Markdown for one section subtree, heading included. `anchor` is a LaTeXML id (`S3.SS2`), a short alias (`S3.2`) or a slug (`introduction`).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Idv"
+          },
+          {
+            "$ref": "#/components/parameters/Prefer"
+          },
+          {
+            "$ref": "#/components/parameters/Wait"
+          },
+          {
+            "$ref": "#/components/parameters/Async"
+          },
+          {
+            "$ref": "#/components/parameters/SectionAnchor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Arxivv-Schema": {
+                "$ref": "#/components/headers/X-Arxivv-Schema"
+              },
+              "X-Arxivv-Version": {
+                "$ref": "#/components/headers/X-Arxivv-Version"
+              },
+              "X-Arxivv-Quality": {
+                "$ref": "#/components/headers/X-Arxivv-Quality"
+              },
+              "X-Arxivv-Source": {
+                "$ref": "#/components/headers/X-Arxivv-Source"
+              },
+              "Link": {
+                "$ref": "#/components/headers/Link"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Preference-Applied": {
+                "$ref": "#/components/headers/Preference-Applied"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              }
+            },
+            "content": {
+              "text/markdown": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "202": {
+            "$ref": "#/components/responses/Accepted"
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidId"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "$ref": "#/components/responses/Upstream"
+          },
+          "422": {
+            "$ref": "#/components/responses/NoHtml"
+          },
+          "500": {
+            "$ref": "#/components/responses/BuildFailed"
+          }
+        }
+      }
+    },
+    "/{idv}/references.json": {
+      "get": {
+        "operationId": "getReferences",
+        "tags": ["Parts"],
+        "summary": "Bibliography",
+        "description": "Every bibliography entry, with arXiv IDs, DOIs and URLs extracted where present.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Idv"
+          },
+          {
+            "$ref": "#/components/parameters/Prefer"
+          },
+          {
+            "$ref": "#/components/parameters/Wait"
+          },
+          {
+            "$ref": "#/components/parameters/Async"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Arxivv-Schema": {
+                "$ref": "#/components/headers/X-Arxivv-Schema"
+              },
+              "X-Arxivv-Version": {
+                "$ref": "#/components/headers/X-Arxivv-Version"
+              },
+              "X-Arxivv-Quality": {
+                "$ref": "#/components/headers/X-Arxivv-Quality"
+              },
+              "X-Arxivv-Source": {
+                "$ref": "#/components/headers/X-Arxivv-Source"
+              },
+              "Link": {
+                "$ref": "#/components/headers/Link"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Preference-Applied": {
+                "$ref": "#/components/headers/Preference-Applied"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferencesJson"
+                }
+              }
+            }
+          },
+          "202": {
+            "$ref": "#/components/responses/Accepted"
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidId"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "$ref": "#/components/responses/Upstream"
+          },
+          "422": {
+            "$ref": "#/components/responses/NoHtml"
+          },
+          "500": {
+            "$ref": "#/components/responses/BuildFailed"
+          }
+        }
+      }
+    },
+    "/{idv}/figures.json": {
+      "get": {
+        "operationId": "getFigures",
+        "tags": ["Parts"],
+        "summary": "Figures and tables",
+        "description": "Every figure (captions, mirrored image URLs, referencing paragraphs) and table.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Idv"
+          },
+          {
+            "$ref": "#/components/parameters/Prefer"
+          },
+          {
+            "$ref": "#/components/parameters/Wait"
+          },
+          {
+            "$ref": "#/components/parameters/Async"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Arxivv-Schema": {
+                "$ref": "#/components/headers/X-Arxivv-Schema"
+              },
+              "X-Arxivv-Version": {
+                "$ref": "#/components/headers/X-Arxivv-Version"
+              },
+              "X-Arxivv-Quality": {
+                "$ref": "#/components/headers/X-Arxivv-Quality"
+              },
+              "X-Arxivv-Source": {
+                "$ref": "#/components/headers/X-Arxivv-Source"
+              },
+              "Link": {
+                "$ref": "#/components/headers/Link"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Preference-Applied": {
+                "$ref": "#/components/headers/Preference-Applied"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiguresJson"
+                }
+              }
+            }
+          },
+          "202": {
+            "$ref": "#/components/responses/Accepted"
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidId"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "$ref": "#/components/responses/Upstream"
+          },
+          "422": {
+            "$ref": "#/components/responses/NoHtml"
+          },
+          "500": {
+            "$ref": "#/components/responses/BuildFailed"
+          }
+        }
+      }
+    },
+    "/{idv}/figures/{anchor}.json": {
+      "get": {
+        "operationId": "getFigure",
+        "tags": ["Parts"],
+        "summary": "One figure",
+        "description": "One figure by LaTeXML id (`S3.F1`) or alias (`F2`).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Idv"
+          },
+          {
+            "$ref": "#/components/parameters/Prefer"
+          },
+          {
+            "$ref": "#/components/parameters/Wait"
+          },
+          {
+            "$ref": "#/components/parameters/Async"
+          },
+          {
+            "$ref": "#/components/parameters/FigureAnchor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Arxivv-Schema": {
+                "$ref": "#/components/headers/X-Arxivv-Schema"
+              },
+              "X-Arxivv-Version": {
+                "$ref": "#/components/headers/X-Arxivv-Version"
+              },
+              "X-Arxivv-Quality": {
+                "$ref": "#/components/headers/X-Arxivv-Quality"
+              },
+              "X-Arxivv-Source": {
+                "$ref": "#/components/headers/X-Arxivv-Source"
+              },
+              "Link": {
+                "$ref": "#/components/headers/Link"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Preference-Applied": {
+                "$ref": "#/components/headers/Preference-Applied"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FigureJson"
+                }
+              }
+            }
+          },
+          "202": {
+            "$ref": "#/components/responses/Accepted"
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidId"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "$ref": "#/components/responses/Upstream"
+          },
+          "422": {
+            "$ref": "#/components/responses/NoHtml"
+          },
+          "500": {
+            "$ref": "#/components/responses/BuildFailed"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "Idv": {
+        "name": "idv",
+        "in": "path",
+        "required": true,
+        "description": "Paper ID, optionally with version. Unversioned resolves to the latest version.",
+        "schema": {
+          "type": "string"
+        },
+        "examples": {
+          "latest": {
+            "value": "1706.03762"
+          },
+          "versioned": {
+            "value": "1706.03762v7"
+          }
+        }
+      },
+      "SectionAnchor": {
+        "name": "anchor",
+        "in": "path",
+        "required": true,
+        "description": "Section id, alias or slug.",
+        "schema": {
+          "type": "string"
+        },
+        "example": "S3.2"
+      },
+      "FigureAnchor": {
+        "name": "anchor",
+        "in": "path",
+        "required": true,
+        "description": "Figure id or alias.",
+        "schema": {
+          "type": "string"
+        },
+        "example": "F2"
+      },
+      "Prefer": {
+        "name": "Prefer",
+        "in": "header",
+        "required": false,
+        "description": "RFC 7240. `wait=N` waits up to N seconds (max 60) for inferred fields; `respond-async` returns 202 + Location when the tree is not yet built.",
+        "schema": {
+          "type": "string"
+        },
+        "examples": {
+          "wait": {
+            "value": "wait=30"
+          },
+          "async": {
+            "value": "respond-async"
+          }
+        }
+      },
+      "Wait": {
+        "name": "wait",
+        "in": "query",
+        "required": false,
+        "description": "Same as `Prefer: wait=N`. Capped at 60.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 60
+        }
+      },
+      "Async": {
+        "name": "async",
+        "in": "query",
+        "required": false,
+        "description": "Same as `Prefer: respond-async`. Presence is enough (`?async`).",
+        "allowEmptyValue": true,
+        "schema": {
+          "type": "boolean"
+        }
+      }
+    },
+    "headers": {
+      "X-Arxivv-Schema": {
+        "description": "Major schema version.",
+        "schema": {
+          "type": "integer"
+        },
+        "example": 1
+      },
+      "X-Arxivv-Version": {
+        "description": "arXiv version served.",
+        "schema": {
+          "type": "integer"
+        },
+        "example": 7
+      },
+      "X-Arxivv-Quality": {
+        "description": "Conversion quality score, 0 to 1.",
+        "schema": {
+          "type": "number"
+        },
+        "example": 0.97
+      },
+      "X-Arxivv-Source": {
+        "description": "Tree source.",
+        "schema": {
+          "type": "string",
+          "enum": ["arxiv-html", "latexml-oxide"]
+        },
+        "example": "arxiv-html"
+      },
+      "Link": {
+        "description": "Canonical versioned URL, on unversioned requests only.",
+        "schema": {
+          "type": "string"
+        },
+        "example": "</1706.03762v7.md>; rel=\"canonical\""
+      },
+      "Cache-Control": {
+        "description": "Immutable for versioned URLs; short-lived for unversioned or pending; `no-store` when a preference was applied.",
+        "schema": {
+          "type": "string"
+        },
+        "example": "public, max-age=31536000, immutable"
+      },
+      "Preference-Applied": {
+        "description": "Echoes the applied `Prefer` value.",
+        "schema": {
+          "type": "string"
+        },
+        "example": "wait=30"
+      },
+      "Retry-After": {
+        "description": "Seconds until inferred fields (or an async build) are likely ready.",
+        "schema": {
+          "type": "integer"
+        },
+        "example": 10
+      }
+    },
+    "responses": {
+      "Accepted": {
+        "description": "Accepted (`Prefer: respond-async` or `?async`, tree not yet built). Poll `Location`.",
+        "headers": {
+          "Location": {
+            "schema": {
+              "type": "string"
+            },
+            "description": "URL to poll."
+          },
+          "Retry-After": {
+            "$ref": "#/components/headers/Retry-After"
+          },
+          "Preference-Applied": {
+            "$ref": "#/components/headers/Preference-Applied"
+          }
+        }
+      },
+      "InvalidId": {
+        "description": "Invalid paper ID",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "https://arxivv.org/errors/invalid-id",
+              "title": "Invalid paper ID",
+              "status": 400
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Paper or part not found",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "https://arxivv.org/errors/not-found",
+              "title": "Paper or part not found",
+              "status": 404
+            }
+          }
+        }
+      },
+      "NoHtml": {
+        "description": "arXiv has no HTML for this version",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "https://arxivv.org/errors/no-html",
+              "title": "arXiv has no HTML for this version",
+              "status": 422
+            }
+          }
+        }
+      },
+      "BuildFailed": {
+        "description": "Tree build failed",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "https://arxivv.org/errors/build-failed",
+              "title": "Tree build failed",
+              "status": 500
+            }
+          }
+        }
+      },
+      "Upstream": {
+        "description": "arXiv returned an error",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "https://arxivv.org/errors/upstream",
+              "title": "arXiv returned an error",
+              "status": 502
+            }
+          }
+        }
+      },
+      "RateLimited": {
+        "description": "Rate limit exceeded",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "https://arxivv.org/errors/rate-limited",
+              "title": "Rate limit exceeded",
+              "status": 429
+            }
+          }
+        },
+        "headers": {
+          "Retry-After": {
+            "$ref": "#/components/headers/Retry-After"
+          }
+        }
+      }
+    },
+    "schemas": {
+      "QualityStats": {
+        "type": "object",
+        "description": "Counts behind the quality score.",
+        "properties": {
+          "errors": {
+            "type": "integer"
+          },
+          "sections": {
+            "type": "integer"
+          },
+          "paragraphs": {
+            "type": "integer"
+          },
+          "mathNodes": {
+            "type": "integer"
+          },
+          "mathWithoutLatex": {
+            "type": "integer"
+          },
+          "cites": {
+            "type": "integer"
+          },
+          "unresolvedCites": {
+            "type": "integer"
+          },
+          "figures": {
+            "type": "integer"
+          },
+          "figuresWithoutImages": {
+            "type": "integer"
+          }
+        }
+      },
+      "Quality": {
+        "type": "object",
+        "required": ["score", "stats"],
+        "properties": {
+          "score": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "stats": {
+            "$ref": "#/components/schemas/QualityStats"
+          }
+        }
+      },
+      "Tokens": {
+        "type": "object",
+        "required": ["approx", "method"],
+        "properties": {
+          "approx": {
+            "type": "integer"
+          },
+          "method": {
+            "const": "chars/4"
+          }
+        }
+      },
+      "Document": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "The canonical document tree (title, authors, abstract, body, appendices, bibliography, footnotes). Full node types are documented at /document-model.",
+        "properties": {
+          "title": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "authors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "abstract": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "body": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "appendices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "bibliography": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Reference"
+            }
+          },
+          "footnotes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          }
+        }
+      },
+      "Reference": {
+        "type": "object",
+        "required": ["id", "text", "content"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "bib.bib12"
+          },
+          "number": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "content": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "arxivId": {
+            "type": "string"
+          },
+          "doi": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "Inferred": {
+        "type": "object",
+        "required": ["status"],
+        "description": "LLM-generated fields. `pending` until enrichment completes.",
+        "properties": {
+          "status": {
+            "enum": ["pending", "ready", "failed"]
+          },
+          "queuedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "failedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "error": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "promptVersion": {
+            "type": "string"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fields": {
+            "$ref": "#/components/schemas/InferredFields"
+          }
+        }
+      },
+      "InferredFields": {
+        "type": "object",
+        "properties": {
+          "tldr": {
+            "type": "string"
+          },
+          "contributions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "paperType": {
+            "enum": ["method", "benchmark", "survey", "theory", "position", "dataset", "other"]
+          },
+          "entities": {
+            "type": "object",
+            "properties": {
+              "tasks": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "methods": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "datasets": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "metrics": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "models": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "benchmark": {
+                  "type": "string"
+                },
+                "metric": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                },
+                "baseline": {
+                  "type": "string"
+                },
+                "note": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "artifacts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "enum": ["code", "data", "model", "project", "other"]
+                },
+                "url": {
+                  "type": "string"
+                },
+                "note": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "PaperJson": {
+        "type": "object",
+        "required": [
+          "schema",
+          "id",
+          "version",
+          "latestVersion",
+          "idv",
+          "urls",
+          "metadata",
+          "build",
+          "tokens",
+          "content",
+          "inferred"
+        ],
+        "properties": {
+          "schema": {
+            "const": 1
+          },
+          "id": {
+            "type": "string",
+            "example": "1706.03762"
+          },
+          "version": {
+            "type": "integer",
+            "example": 7
+          },
+          "latestVersion": {
+            "type": "integer",
+            "example": 7
+          },
+          "idv": {
+            "type": "string",
+            "example": "1706.03762v7"
+          },
+          "urls": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "metadata": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "authors": {
+                "type": "string"
+              },
+              "abstract": {
+                "type": "string"
+              },
+              "categories": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "primaryCategory": {
+                "type": "string"
+              },
+              "license": {
+                "type": "string"
+              },
+              "doi": {
+                "type": "string"
+              },
+              "journalRef": {
+                "type": "string"
+              },
+              "comments": {
+                "type": "string"
+              },
+              "reportNo": {
+                "type": "string"
+              },
+              "versions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "type": "integer"
+                    },
+                    "submittedAt": {
+                      "type": "string"
+                    },
+                    "sourceType": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "build": {
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": "string",
+                "example": "arxiv-html"
+              },
+              "builder": {
+                "type": "string"
+              },
+              "builtAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "quality": {
+                "$ref": "#/components/schemas/Quality"
+              }
+            }
+          },
+          "tokens": {
+            "$ref": "#/components/schemas/Tokens"
+          },
+          "content": {
+            "$ref": "#/components/schemas/Document"
+          },
+          "inferred": {
+            "$ref": "#/components/schemas/Inferred"
+          }
+        }
+      },
+      "OutlineSection": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "S3.SS2"
+          },
+          "alias": {
+            "type": "string",
+            "example": "S3.2"
+          },
+          "number": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "tokens": {
+            "type": "integer"
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutlineSection"
+            }
+          }
+        }
+      },
+      "Outline": {
+        "type": "object",
+        "properties": {
+          "schema": {
+            "const": 1
+          },
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "idv": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "authors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "primaryCategory": {
+            "type": "string"
+          },
+          "submittedAt": {
+            "type": "string"
+          },
+          "inferred": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "enum": ["pending", "ready", "failed"]
+              },
+              "tldr": {
+                "type": "string"
+              },
+              "contributions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "paperType": {
+                "type": "string"
+              }
+            }
+          },
+          "tokens": {
+            "$ref": "#/components/schemas/Tokens"
+          },
+          "abstract": {
+            "type": "string"
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutlineSection"
+            }
+          },
+          "figures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CaptionEntry"
+            }
+          },
+          "tables": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CaptionEntry"
+            }
+          },
+          "equations": {
+            "type": "integer"
+          },
+          "references": {
+            "type": "integer"
+          }
+        }
+      },
+      "CaptionEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "caption": {
+            "type": "string"
+          }
+        }
+      },
+      "FigureJson": {
+        "type": "object",
+        "required": ["id", "caption", "images", "referencedBy"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "S3.F1"
+          },
+          "number": {
+            "type": "string",
+            "example": "1"
+          },
+          "caption": {
+            "type": "string"
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "url": {
+                  "type": "string"
+                },
+                "alt": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "referencedBy": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "TableJson": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "A table node: id, number, caption and rows."
+      },
+      "ReferencesJson": {
+        "type": "object",
+        "properties": {
+          "schema": {
+            "const": 1
+          },
+          "idv": {
+            "type": "string"
+          },
+          "references": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Reference"
+            }
+          }
+        }
+      },
+      "FiguresJson": {
+        "type": "object",
+        "properties": {
+          "schema": {
+            "const": 1
+          },
+          "idv": {
+            "type": "string"
+          },
+          "figures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FigureJson"
+            }
+          },
+          "tables": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TableJson"
+            }
+          }
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "description": "RFC 9457 Problem Details.",
+        "required": ["type", "title", "status"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://arxivv.org/errors/not-found"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

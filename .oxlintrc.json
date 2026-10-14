@@ -1,0 +1,30 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "import", "promise", "vitest"],
+  "categories": { "correctness": "error", "suspicious": "error", "perf": "warn" },
+  "options": { "typeAware": true, "denyWarnings": true, "reportUnusedDisableDirectives": "error" },
+  "env": { "builtin": true, "es2024": true },
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/.turbo/**",
+    "**/.alchemy/**",
+    "**/.blume/**",
+    "**/drizzle/**",
+    "**/*.gen.ts",
+    "**/test/fixtures/**"
+  ],
+  "rules": {
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/await-thenable": "error",
+    "typescript/no-unnecessary-type-assertion": "error",
+    "typescript/switch-exhaustiveness-check": "error",
+    "typescript/consistent-type-imports": "error",
+    "typescript/no-explicit-any": "error",
+    "eslint/no-underscore-dangle": "off"
+  },
+  "overrides": [
+    { "files": ["**/*.test.ts"], "rules": { "typescript/no-explicit-any": "off" } },
+    { "files": ["**/*.d.ts"], "rules": { "typescript/consistent-type-imports": "off" } }
+  ]
+}

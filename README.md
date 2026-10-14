@@ -7,20 +7,20 @@ The missing data layer for arXiv, built for AI and LLMs.
 
 ## arXiv today
 
-| Format      | URL                                                     | Notes                                      |
-| ----------- | ------------------------------------------------------- | ------------------------------------------ |
-| Abstract    | `arxiv.org/abs/1706.03762`                              | HTML landing page                          |
-| PDF         | `arxiv.org/pdf/1706.03762`                              | Every paper                                |
-| HTML        | `arxiv.org/html/1706.03762`                             | LaTeXML; ~97% render, ~75% cleanly         |
-| Source      | `arxiv.org/src/1706.03762`                              | Gzipped TeX (alias `/e-print/`)            |
-| BibTeX      | `arxiv.org/bibtex/1706.03762`                           | Plain text                                 |
-| Listings    | `arxiv.org/list/cs.AI/new`                              | Also `/recent`, `/pastweek`, `/2024-01`    |
-| Search      | `arxiv.org/search/?query=attention&searchtype=all`      | HTML                                       |
-| Query API   | `export.arxiv.org/api/query?id_list=1706.03762`         | Atom XML                                   |
-| OAI-PMH     | `oaipmh.arxiv.org/oai`                                  | Bulk metadata XML                          |
-| RSS / Atom  | `rss.arxiv.org/rss/cs.AI`, `rss.arxiv.org/atom/cs.AI`   | Daily new papers                           |
-| Bulk        | `s3://arxiv/pdf/`, `s3://arxiv/src/`                    | Requester pays                             |
-| DOI         | `doi.org/10.48550/arXiv.1706.03762`                     | Redirects to abstract                      |
+| Format     | URL                                                   | Notes                                   |
+| ---------- | ----------------------------------------------------- | --------------------------------------- |
+| Abstract   | `arxiv.org/abs/1706.03762`                            | HTML landing page                       |
+| PDF        | `arxiv.org/pdf/1706.03762`                            | Every paper                             |
+| HTML       | `arxiv.org/html/1706.03762`                           | LaTeXML; ~97% render, ~75% cleanly      |
+| Source     | `arxiv.org/src/1706.03762`                            | Gzipped TeX (alias `/e-print/`)         |
+| BibTeX     | `arxiv.org/bibtex/1706.03762`                         | Plain text                              |
+| Listings   | `arxiv.org/list/cs.AI/new`                            | Also `/recent`, `/pastweek`, `/2024-01` |
+| Search     | `arxiv.org/search/?query=attention&searchtype=all`    | HTML                                    |
+| Query API  | `export.arxiv.org/api/query?id_list=1706.03762`       | Atom XML                                |
+| OAI-PMH    | `oaipmh.arxiv.org/oai`                                | Bulk metadata XML                       |
+| RSS / Atom | `rss.arxiv.org/rss/cs.AI`, `rss.arxiv.org/atom/cs.AI` | Daily new papers                        |
+| Bulk       | `s3://arxiv/pdf/`, `s3://arxiv/src/`                  | Requester pays                          |
+| DOI        | `doi.org/10.48550/arXiv.1706.03762`                   | Redirects to abstract                   |
 
 Paper URLs accept versions (`1706.03762v7`) and old-style IDs (`hep-th/9901001`).
 PostScript (`/ps/`) is gone; DVI (`/dvi/`) is rare.
@@ -47,11 +47,11 @@ stable anchor (`S3.2`, `E5`, `F2`, `bib.12`), based on LaTeXML's IDs.
 Markdown, JSON, plain text, sections, references, figures, token counts and
 RAG chunks are all renderings of this tree.
 
-| Source                         | Role                                          |
-| ------------------------------ | --------------------------------------------- |
-| arXiv's LaTeXML HTML           | Primary                                       |
-| Our own LaTeXML on TeX source  | Fallback when arXiv's HTML fails or scores low |
-| PDF converter                  | Last resort, papers without TeX (later)       |
+| Source                        | Role                                           |
+| ----------------------------- | ---------------------------------------------- |
+| arXiv's LaTeXML HTML          | Primary                                        |
+| Our own LaTeXML on TeX source | Fallback when arXiv's HTML fails or scores low |
+| PDF converter                 | Last resort, papers without TeX (later)        |
 
 Per paper version we store the raw inputs, the tree and the inferred metadata
 separately, so each can be rebuilt without the others.
@@ -61,26 +61,26 @@ separately, so each can be rebuilt without the others.
 Rule: `/<paper>.<format>`, with `md`, `json` or `txt`. Parts of a paper live
 under `/<paper>/`, addressed by anchor or slug.
 
-| Resource         | URL                                      |
-| ---------------- | ---------------------------------------- |
-| Markdown         | `arxivv.org/1706.03762.md`               |
-| JSON             | `arxivv.org/1706.03762.json`             |
-| Plain text       | `arxivv.org/1706.03762.txt`              |
-| Version          | `arxivv.org/1706.03762v7.md`             |
-| Overview         | `arxivv.org/1706.03762/outline.json`     |
-| Section          | `arxivv.org/1706.03762/sections/S3.2.md` |
+| Resource         | URL                                              |
+| ---------------- | ------------------------------------------------ |
+| Markdown         | `arxivv.org/1706.03762.md`                       |
+| JSON             | `arxivv.org/1706.03762.json`                     |
+| Plain text       | `arxivv.org/1706.03762.txt`                      |
+| Version          | `arxivv.org/1706.03762v7.md`                     |
+| Overview         | `arxivv.org/1706.03762/outline.json`             |
+| Section          | `arxivv.org/1706.03762/sections/S3.2.md`         |
 | Section by slug  | `arxivv.org/1706.03762/sections/introduction.md` |
-| References       | `arxivv.org/1706.03762/references.json`  |
-| Figures & tables | `arxivv.org/1706.03762/figures.json`     |
-| Figure           | `arxivv.org/1706.03762/figures/F2.json`  |
-| Version diff     | `arxivv.org/1706.03762/v1..v7.diff`      |
-| Listings         | `arxivv.org/list/cs.AI/new.json`         |
-| Search           | `arxivv.org/search.json?q=attention`     |
-| Feeds            | `arxivv.org/feed/cs.AI.json`             |
-| MCP server       | `arxivv.org/mcp`                         |
-| Docs             | `docs.arxivv.org`                        |
-| llms.txt         | `arxivv.org/llms.txt`                    |
-| Bulk dumps       | `arxivv.org/bulk`                        |
+| References       | `arxivv.org/1706.03762/references.json`          |
+| Figures & tables | `arxivv.org/1706.03762/figures.json`             |
+| Figure           | `arxivv.org/1706.03762/figures/F2.json`          |
+| Version diff     | `arxivv.org/1706.03762/v1..v7.diff`              |
+| Listings         | `arxivv.org/list/cs.AI/new.json`                 |
+| Search           | `arxivv.org/search.json?q=attention`             |
+| Feeds            | `arxivv.org/feed/cs.AI.json`                     |
+| MCP server       | `arxivv.org/mcp`                                 |
+| Docs             | `docs.arxivv.org`                                |
+| llms.txt         | `arxivv.org/llms.txt`                            |
+| Bulk dumps       | `arxivv.org/bulk`                                |
 
 ## Features
 
@@ -105,21 +105,21 @@ Generated per paper and labelled as inferred, with model and version.
 v1 ships the fields with the most value to agents at the lowest cost. Entities
 plus results give us leaderboards that are hard to replicate.
 
-| Field               | Example                                                  | Use                              | Phase |
-| ------------------- | -------------------------------------------------------- | -------------------------------- | ----- |
-| TL;DR               | One-sentence summary                                     | Triage, previews, cheap context  | v1    |
-| Contributions       | 3–5 bullet claims                                        | Grounded answers, comparison     | v1    |
-| Paper type          | Method, benchmark, survey, theory, position, dataset     | Filtering                        | v1    |
-| Entities            | Tasks, methods, datasets, metrics, models                | Knowledge graph, faceted search  | v1    |
-| Results             | Benchmark, metric, score, baseline                       | Leaderboards, SOTA tracking      | v1    |
-| Artifacts           | Code, data, model weights, project page links            | Reproducibility, agent follow-up | v1    |
-| Citation intent     | Builds on, compares to, uses, critiques                  | Smarter citation graph           | Later |
-| Q&A pairs           | Questions the paper answers, with section anchors        | RAG, evals, fine-tuning          | Later |
-| Compute             | Hardware, GPU hours, parameter counts                    | Cost and scale analysis          | Later |
-| Limitations         | Stated and inferred weaknesses                           | Critical reading, review         | Later |
-| Topics              | Fine-grained taxonomy beyond arXiv categories            | Discovery, routing               | Later |
-| Prerequisites       | Concepts and papers to read first                        | Learning paths, explanations     | Later |
-| Figure descriptions | What each figure shows: axes, trends, takeaway           | Figures for text-only models     | Later |
+| Field               | Example                                              | Use                              | Phase |
+| ------------------- | ---------------------------------------------------- | -------------------------------- | ----- |
+| TL;DR               | One-sentence summary                                 | Triage, previews, cheap context  | v1    |
+| Contributions       | 3–5 bullet claims                                    | Grounded answers, comparison     | v1    |
+| Paper type          | Method, benchmark, survey, theory, position, dataset | Filtering                        | v1    |
+| Entities            | Tasks, methods, datasets, metrics, models            | Knowledge graph, faceted search  | v1    |
+| Results             | Benchmark, metric, score, baseline                   | Leaderboards, SOTA tracking      | v1    |
+| Artifacts           | Code, data, model weights, project page links        | Reproducibility, agent follow-up | v1    |
+| Citation intent     | Builds on, compares to, uses, critiques              | Smarter citation graph           | Later |
+| Q&A pairs           | Questions the paper answers, with section anchors    | RAG, evals, fine-tuning          | Later |
+| Compute             | Hardware, GPU hours, parameter counts                | Cost and scale analysis          | Later |
+| Limitations         | Stated and inferred weaknesses                       | Critical reading, review         | Later |
+| Topics              | Fine-grained taxonomy beyond arXiv categories        | Discovery, routing               | Later |
+| Prerequisites       | Concepts and papers to read first                    | Learning paths, explanations     | Later |
+| Figure descriptions | What each figure shows: axes, trends, takeaway       | Figures for text-only models     | Later |
 
 **Docs**
 
@@ -147,18 +147,18 @@ plus results give us leaderboards that are hard to replicate.
 A TypeScript monorepo on Cloudflare. Decisions and rationale:
 [docs/decisions.md](docs/decisions.md).
 
-| Layer     | Choice                                                   |
-| --------- | -------------------------------------------------------- |
-| Edge      | Workers: drop-in routes, `/<paper>.<format>`, MCP        |
-| Storage   | R2: paper artifacts and arXiv mirror                     |
-| Database  | Postgres via Hyperdrive                                  |
-| Pipeline  | Queues + Workers; Containers for our own LaTeXML         |
-| Inference | Claude Haiku 4.5, Sonnet 5.5                             |
-| Logic     | Effect                                                   |
-| HTTP      | Hono                                                     |
-| ORM       | Drizzle                                                  |
-| Infra     | Alchemy                                                  |
-| Secrets   | Infisical (via Alchemy)                                  |
-| Telemetry | Axiom                                                    |
-| Tooling   | Bun, Turborepo, Mise, Oxlint, Oxfmt, tsgo, Vitest        |
-| Docs      | Blume                                                    |
+| Layer     | Choice                                            |
+| --------- | ------------------------------------------------- |
+| Edge      | Workers: drop-in routes, `/<paper>.<format>`, MCP |
+| Storage   | R2: paper artifacts and arXiv mirror              |
+| Database  | Postgres via Hyperdrive                           |
+| Pipeline  | Queues + Workers; Containers for our own LaTeXML  |
+| Inference | Claude Haiku 4.5, Sonnet 5.5                      |
+| Logic     | Effect                                            |
+| HTTP      | Hono                                              |
+| ORM       | Drizzle                                           |
+| Infra     | Alchemy                                           |
+| Secrets   | Infisical (via Alchemy)                           |
+| Telemetry | Axiom                                             |
+| Tooling   | Bun, Turborepo, Mise, Oxlint, Oxfmt, tsgo, Vitest |
+| Docs      | Blume                                             |

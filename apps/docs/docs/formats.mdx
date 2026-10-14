@@ -1,0 +1,91 @@
+---
+title: Formats and versions
+description: Markdown, JSON and plain text for every paper, versioned and unversioned URLs, and how responses are cached.
+sidebar:
+  order: 3
+---
+
+Every format is a rendering of the same [document tree](/document-model).
+
+## Formats
+
+| Extension | Content-Type       | Contents                                                                                                           |
+| --------- | ------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `.md`     | `text/markdown`    | YAML front matter, `# Title`, `## Abstract`, sections, LaTeX math, GFM tables, figures, footnotes, `## References` |
+| `.json`   | `application/json` | Metadata, build info, token count, the full tree and inferred fields. See [JSON schema](/json)                     |
+| `.txt`    | `text/plain`       | Markdown with formatting stripped. Headings as plain lines, math kept as LaTeX                                     |
+
+```bash
+curl https://arxivv.org/1706.03762.md
+curl https://arxivv.org/1706.03762.json
+curl https://arxivv.org/1706.03762.txt
+```
+
+## Markdown conventions
+
+| Element         | Rendering                                                                      |
+| --------------- | ------------------------------------------------------------------------------ |
+| Front matter    | `arxiv`, `version`, `title`, `authors`, `date`, `categories`, `license`, `url` |
+| Section heading | `## 3.2 Attention {#S3.SS2}` (top-level sections are `##`)                     |
+| Inline math     | `$d_k$`                                                                        |
+| Display math    | `$$...$$` followed by `(1)` when numbered                                      |
+| Citation        | `[12]`, as printed in the paper                                                |
+| Cross-reference | `[Figure 2](#S3.F2)`                                                           |
+| Figure          | `![caption](assets/Figures/ModalNet-21.png)` then `*Figure 2: caption*`        |
+| Table           | GFM table                                                                      |
+| Footnote        | `[^footnote3]`, defined at the end                                             |
+
+```markdown
+---
+arxiv: "1706.03762"
+version: 7
+title: Attention Is All You Need
+---
+
+# Attention Is All You Need
+
+## Abstract
+
+The dominant sequence transduction models are based on complex recurrent or
+convolutional neural networks...
+
+## 3.2 Attention {#S3.SS2}
+```
+
+## Versions
+
+| URL                | Serves             | Extra headers                               |
+| ------------------ | ------------------ | ------------------------------------------- |
+| `/1706.03762.md`   | Latest version     | `Link: </1706.03762v7.md>; rel="canonical"` |
+| `/1706.03762v7.md` | Version 7, forever | None                                        |
+| `/1706.03762v1.md` | Version 1, forever | None                                        |
+
+- Unversioned URLs follow arXiv: they serve the latest known version.
+- Every response states its version in `X-Arxivv-Version`.
+- Versioned URLs are immutable. Cite them.
+- Latest-version pointers come from a daily harvest of arXiv metadata.
+
+Old-style IDs work the same way: `/hep-th/9901001.md`, `/hep-th/9901001v1.json`.
+
+## Caching
+
+| Response                          | `Cache-Control`                                      |
+| --------------------------------- | ---------------------------------------------------- |
+| Versioned URL                     | `public, max-age=31536000, immutable`                |
+| Unversioned URL                   | `public, max-age=3600, stale-while-revalidate=86400` |
+| Inferred fields still `pending`   | `max-age=30`                                         |
+| A `Prefer` preference was applied | `no-store`                                           |
+
+Unversioned URLs are purged as soon as the daily harvest sees a new version.
+
+## Response headers
+
+Every arXivv response carries these headers:
+
+| Header             | Example                               | Meaning                                                   |
+| ------------------ | ------------------------------------- | --------------------------------------------------------- |
+| `X-Arxivv-Schema`  | `1`                                   | Major [schema version](/json#compatibility)               |
+| `X-Arxivv-Version` | `7`                                   | arXiv version served                                      |
+| `X-Arxivv-Quality` | `0.97`                                | Conversion [quality score](/document-model#quality-score) |
+| `X-Arxivv-Source`  | `arxiv-html`                          | Where the tree was built from                             |
+| `Link`             | `</1706.03762v7.md>; rel="canonical"` | Unversioned requests only                                 |

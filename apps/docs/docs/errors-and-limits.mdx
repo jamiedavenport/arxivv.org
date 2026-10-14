@@ -1,0 +1,68 @@
+---
+title: Errors and limits
+description: Problem Details errors with stable codes, the per-IP rate limit, and the headers that come with them.
+sidebar:
+  order: 9
+---
+
+## Errors
+
+Errors use [Problem Details](https://www.rfc-editor.org/rfc/rfc9457) (RFC 9457) with `Content-Type: application/problem+json`. The `type` URL ends in a stable code.
+
+```json
+{
+  "type": "https://arxivv.org/errors/not-found",
+  "title": "Paper not found",
+  "status": 404,
+  "detail": "No arXiv paper 1706.99999",
+  "instance": "/1706.99999.md"
+}
+```
+
+| Code           | Status | Meaning                                                     |
+| -------------- | ------ | ----------------------------------------------------------- |
+| `invalid-id`   | 400    | The path does not contain a valid paper ID                  |
+| `not-found`    | 404    | No such paper, version, section, figure or reference        |
+| `no-html`      | 422    | arXiv has no HTML for this version, so no tree can be built |
+| `rate-limited` | 429    | Rate limit exceeded; see `Retry-After`                      |
+| `build-failed` | 500    | The tree could not be built from arXiv's HTML               |
+| `upstream`     | 502    | arXiv returned an error                                     |
+
+Match on the code in `type`, not on `title` or `detail`. Codes are stable within a [schema major](/json#compatibility).
+
+Drop-in routes return arXiv's own errors unchanged.
+
+## Rate limit
+
+| Limit                  | Scope         | Applies to                                      |
+| ---------------------- | ------------- | ----------------------------------------------- |
+| 60 requests per minute | Per client IP | Every route: our formats, drop-in proxy and MCP |
+
+When you exceed it:
+
+```http
+HTTP/2 429
+Content-Type: application/problem+json
+Retry-After: 12
+
+{
+  "type": "https://arxivv.org/errors/rate-limited",
+  "title": "Rate limit exceeded",
+  "status": 429
+}
+```
+
+- No sign-up or API key is needed.
+- Cached responses still count towards the limit.
+- Need more? Get in touch; limits are configuration, not code.
+
+## Headers
+
+| Header               | On                                    | Meaning                         |
+| -------------------- | ------------------------------------- | ------------------------------- |
+| `Retry-After`        | `429`, `202`, pending inferred fields | Seconds to wait before retrying |
+| `X-Arxivv-Schema`    | Every arXivv response                 | Major schema version            |
+| `X-Arxivv-Version`   | Every arXivv response                 | arXiv version served            |
+| `X-Arxivv-Quality`   | Every arXivv response                 | Quality score                   |
+| `X-Arxivv-Source`    | Every arXivv response                 | Tree source                     |
+| `Preference-Applied` | Responses that honoured `Prefer`      | The applied preference          |

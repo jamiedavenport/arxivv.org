@@ -1,0 +1,83 @@
+---
+title: MCP server
+description: A stateless MCP server at https://arxivv.org/mcp with seven tools for reading papers by anchor.
+sidebar:
+  order: 8
+---
+
+arXivv runs a [Model Context Protocol](https://modelcontextprotocol.io) server built on the document tree.
+
+| Property   | Value                                                                 |
+| ---------- | --------------------------------------------------------------------- |
+| Endpoint   | `https://arxivv.org/mcp`                                              |
+| Transport  | Streamable HTTP                                                       |
+| Sessions   | Stateless: every call stands alone                                    |
+| Auth       | None                                                                  |
+| Rate limit | Shared with HTTP: [60 requests per minute per IP](/errors-and-limits) |
+
+## Connect
+
+```json
+{
+  "mcpServers": {
+    "arxivv": {
+      "type": "http",
+      "url": "https://arxivv.org/mcp"
+    }
+  }
+}
+```
+
+With Claude Code:
+
+```bash
+claude mcp add --transport http arxivv https://arxivv.org/mcp
+```
+
+## Tools
+
+`paper` is any paper reference: `1706.03762`, `1706.03762v7` or `hep-th/9901001`. `anchor` is an id, alias or slug, as in [anchors](/document-model#anchors).
+
+| Tool           | Input                           | Output                                                              |
+| -------------- | ------------------------------- | ------------------------------------------------------------------- |
+| `outline`      | `{ paper, wait? }`              | [`Outline`](/json#outline) as JSON text                             |
+| `read`         | `{ paper, anchor, maxTokens? }` | Section Markdown, truncated with a note when over `maxTokens`       |
+| `cite`         | `{ paper, anchor }`             | `{ text, url }`: exact paragraph or section text and its anchor URL |
+| `references`   | `{ paper, id? }`                | All references, or one, with resolved arXiv IDs and DOIs            |
+| `figure`       | `{ paper, anchor }`             | [`FigureJson`](/json#other-shapes)                                  |
+| `equation`     | `{ paper, anchor }`             | `{ id, number, latex }`                                             |
+| `search_paper` | `{ paper, query, limit? }`      | Top matching paragraphs as `{ anchor, snippet }`                    |
+
+- `wait` matches `Prefer: wait=N`: seconds to wait for inferred fields, max 60. See [first request](/first-request).
+- `search_paper` scores case-insensitive terms within one paper. It does not search across papers.
+
+## Typical flow
+
+1. `outline({ paper: "1706.03762" })`: title, TL;DR, contributions and the section tree with token counts.
+2. `read({ paper: "1706.03762", anchor: "S3.2" })`: only the section you need.
+3. `cite({ paper: "1706.03762", anchor: "S3.SS2.p1" })`: exact text plus a stable URL to quote.
+4. `figure({ paper: "1706.03762", anchor: "F2" })` or `equation({ paper: "1706.03762", anchor: "E1" })` as needed.
+
+A typical question costs ~3K tokens this way, against ~15K for the full paper.
+
+## Example
+
+```json
+{
+  "method": "tools/call",
+  "params": {
+    "name": "equation",
+    "arguments": { "paper": "1706.03762", "anchor": "E1" }
+  }
+}
+```
+
+```json
+{
+  "id": "S3.E1",
+  "number": "1",
+  "latex": "\\mathrm{Attention}(Q,K,V)=\\mathrm{softmax}\\left(\\frac{QK^{T}}{\\sqrt{d_{k}}}\\right)V"
+}
+```
+
+Tool outputs follow [schema 1](/json#compatibility).

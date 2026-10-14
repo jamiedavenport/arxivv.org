@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.turbo/
+.alchemy/
+.blume/
+.vitest-cache/
+.env
+.env.*
+*.log
+.DS_Store

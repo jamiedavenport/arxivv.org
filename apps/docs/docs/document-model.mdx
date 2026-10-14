@@ -1,0 +1,104 @@
+---
+title: Document model
+description: Every paper is parsed into one canonical document tree. Every node has a stable anchor, and every format is a rendering of the tree.
+sidebar:
+  order: 4
+---
+
+Each paper version is parsed from arXiv's LaTeXML HTML into one tree. Markdown, JSON, plain text, sections, references, figures and token counts are all renderings of it.
+
+## The tree
+
+```ts
+type Document = {
+  title: Inline[];
+  authors: Author[];
+  abstract: Block[];
+  body: Block[]; // top-level sections and any front-matter blocks
+  appendices: Block[];
+  bibliography: Reference[];
+  footnotes: Footnote[];
+};
+```
+
+## Block nodes
+
+| `type`      | Key fields                                          | Notes                                                          |
+| ----------- | --------------------------------------------------- | -------------------------------------------------------------- |
+| `section`   | `id`, `level` (1–4), `number?`, `title`, `children` | Sections, subsections, paragraphs (level 4)                    |
+| `paragraph` | `id?`, `content`                                    |                                                                |
+| `equation`  | `id`, `number?`, `latex`                            | Display math. Equation groups flatten to one node per equation |
+| `figure`    | `id`, `number?`, `caption`, `images`, `children?`   | `children` holds subfigures                                    |
+| `table`     | `id`, `number?`, `caption`, `rows`                  | Cells carry `header`, `colspan?`, `rowspan?`                   |
+| `list`      | `ordered`, `items`                                  |                                                                |
+| `theorem`   | `id`, `kind`, `number?`, `title?`, `children`       | `kind`: theorem, lemma, proof, definition, …                   |
+| `code`      | `language?`, `text`                                 | Listings and verbatim                                          |
+| `quote`     | `children`                                          |                                                                |
+| `raw`       | `markdown`                                          | Unrecognised element, converted best-effort                    |
+
+## Inline nodes
+
+| `type`        | Key fields           | Notes                                                                      |
+| ------------- | -------------------- | -------------------------------------------------------------------------- |
+| `text`        | `text`               |                                                                            |
+| `span`        | `style[]`, `content` | `emph`, `strong`, `code`, `sub`, `sup`, `smallcaps`, `underline`           |
+| `math`        | `id?`, `latex`       | Inline math                                                                |
+| `cite`        | `targets`, `content` | `targets` are bibliography ids; `content` is the printed text, e.g. `[12]` |
+| `ref`         | `target`, `content`  | Cross-reference to any node id                                             |
+| `link`        | `href`, `content`    |                                                                            |
+| `footnoteRef` | `target`             | Body lives in `Document.footnotes`                                         |
+| `break`       |                      |                                                                            |
+
+Clients must ignore node types they do not recognise. New types can appear within schema 1. See [compatibility](/json#compatibility).
+
+## Anchors
+
+Every addressable node keeps its LaTeXML id verbatim. Short aliases are resolved on request, never stored.
+
+| Node                | Stored id     | Aliases                                                                 |
+| ------------------- | ------------- | ----------------------------------------------------------------------- |
+| Section 3           | `S3`          |                                                                         |
+| Subsection 3.2      | `S3.SS2`      | `S3.2`                                                                  |
+| Subsubsection 3.2.1 | `S3.SS2.SSS1` | `S3.2.1`                                                                |
+| Paragraph           | `S3.SS2.p3`   |                                                                         |
+| Equation 5          | `S3.E5`       | `E5` (by printed number)                                                |
+| Figure 2            | `S3.F2`       | `F2` (by printed number)                                                |
+| Table 1             | `S5.T1`       | `T1` (by printed number)                                                |
+| Reference 12        | `bib.bib12`   |                                                                         |
+| Footnote 3          | `footnote3`   |                                                                         |
+| Appendix A          | `A1`          |                                                                         |
+| Section by title    |               | Slug, e.g. `introduction` (first section whose slugified title matches) |
+
+## Addressing parts
+
+| Part                   | URL                                                            | Accepts           |
+| ---------------------- | -------------------------------------------------------------- | ----------------- |
+| Section                | `/1706.03762/sections/S3.2.md`                                 | Id, alias or slug |
+| Section by slug        | `/1706.03762/sections/introduction.md`                         |                   |
+| Figure                 | `/1706.03762/figures/F2.json`                                  | Id or alias       |
+| All figures and tables | `/1706.03762/figures.json`                                     |                   |
+| References             | `/1706.03762/references.json`                                  |                   |
+| Equation               | MCP [`equation`](/mcp) tool, or the `equation` node in `.json` | Id or alias       |
+
+In Markdown, section headings carry their id: `## 3.2 Attention {#S3.SS2}`. Quote a node and link its anchor for grounded citations.
+
+## Quality score
+
+Each tree gets a score from 0 to 1, in `build.quality` (JSON) and the `X-Arxivv-Quality` header.
+
+| Signal                       | Penalty                           |
+| ---------------------------- | --------------------------------- |
+| LaTeXML errors (`ltx_ERROR`) | 0.02 each, up to 1                |
+| No sections                  | 0.6                               |
+| Math without LaTeX           | up to 0.3, by share of math nodes |
+| Unresolved citations         | up to 0.1, by share of citations  |
+| Figures without images       | up to 0.1, by share of figures    |
+
+The score is clamped to `[0, 1]`. A page that only wraps a PDF (no paragraphs) scores 0. The counts behind the score are in `build.quality.stats`.
+
+## Sources
+
+| `X-Arxivv-Source` | Meaning                           | Status                   |
+| ----------------- | --------------------------------- | ------------------------ |
+| `arxiv-html`      | arXiv's own LaTeXML HTML          | v1                       |
+| `latexml-oxide`   | Our own LaTeXML run on TeX source | Reserved, not yet served |

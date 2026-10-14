@@ -1,0 +1,77 @@
+---
+title: First request
+description: How arXivv behaves the first time a paper is requested, and how to wait for inferred fields or build asynchronously with Prefer.
+sidebar:
+  order: 7
+---
+
+Papers are built on demand. The first request for a version builds its tree from arXiv's HTML, then caches it.
+
+## Default
+
+| Step            | Time    | Result                                                    |
+| --------------- | ------- | --------------------------------------------------------- |
+| Build the tree  | ~1–3 s  | Content returned in the same response                     |
+| Inferred fields | ~5–40 s | `inferred.status` is `pending`, with a `Retry-After` hint |
+
+Later requests are served from cache.
+
+## Choosing behaviour
+
+| Option | Header                  | Query     | Effect                                                                              |
+| ------ | ----------------------- | --------- | ----------------------------------------------------------------------------------- |
+| Wait   | `Prefer: wait=N`        | `?wait=N` | Wait up to `N` seconds (max 60) for inferred fields. Returns whatever is ready then |
+| Async  | `Prefer: respond-async` | `?async`  | If the tree is not built yet, return `202 Accepted` with a `Location` to poll       |
+
+Query parameters exist for agents that can only fetch plain URLs. They behave exactly like the header.
+
+## Wait
+
+```bash
+curl -i -H 'Prefer: wait=30' https://arxivv.org/1706.03762.json
+# or
+curl -i 'https://arxivv.org/1706.03762.json?wait=30'
+```
+
+```http
+HTTP/2 200
+Content-Type: application/json
+Preference-Applied: wait=30
+Cache-Control: no-store
+X-Arxivv-Version: 7
+Link: </1706.03762v7.md>; rel="canonical"
+```
+
+If inferred fields are still `pending` after the wait, the response says so and includes `Retry-After`.
+
+## Async
+
+```bash
+curl -i -H 'Prefer: respond-async' https://arxivv.org/1706.03762v7.md
+# or
+curl -i 'https://arxivv.org/1706.03762v7.md?async'
+```
+
+When the tree is not built yet:
+
+```http
+HTTP/2 202
+Preference-Applied: respond-async
+Location: /1706.03762v7.md
+Retry-After: 3
+```
+
+Poll `Location` until it returns `200`. When the tree already exists, the content comes back immediately with `200`.
+
+## Response headers
+
+| Header                    | When                                        | Meaning                                |
+| ------------------------- | ------------------------------------------- | -------------------------------------- |
+| `Preference-Applied`      | A `Prefer` (or its query form) was honoured | Echoes the applied preference          |
+| `Retry-After`             | Inferred fields pending, or `202`           | Seconds until it is worth asking again |
+| `Location`                | `202`                                       | URL to poll                            |
+| `Cache-Control: no-store` | A preference was applied                    | These responses are never cached       |
+
+## MCP
+
+MCP tools take an equivalent `wait` argument, e.g. `outline({ paper: "1706.03762", wait: 30 })`. See [MCP server](/mcp).

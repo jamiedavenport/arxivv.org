@@ -1,0 +1,19 @@
+---
+title: Changelog
+description: Changes to arXivv's routes, formats, schema, MCP tools and limits.
+sidebar:
+  order: 10
+---
+
+## v0.1.0 (2026-10-14)
+
+Initial release.
+
+- Drop-in proxy for `arxivv.org`, `export.arxivv.org`, `oaipmh.arxivv.org` and `rss.arxivv.org`.
+- Every paper as `.md`, `.json` and `.txt`, versioned and unversioned.
+- Outline, sections, references, figures and tables under `/<paper>/`.
+- JSON `schema: 1`, with quality score and approximate token counts.
+- Inferred fields: TL;DR, contributions, paper type, entities, results, artifacts.
+- `Prefer: wait=N` and `Prefer: respond-async`, plus `?wait=` and `?async`.
+- MCP server at `https://arxivv.org/mcp` with `outline`, `read`, `cite`, `references`, `figure`, `equation` and `search_paper`.
+- 60 requests per minute per IP.
