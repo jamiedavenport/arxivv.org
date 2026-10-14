@@ -27,16 +27,22 @@ adding a new entry that supersedes it.
 | 20  | 2026-10-14 | Tree sources and converters  | Accepted |
 | 21  | 2026-10-14 | Storage layers               | Accepted |
 | 22  | 2026-10-14 | Production, on-demand        | Accepted |
-| 23  | 2026-10-14 | JSON compatibility           | Accepted |
+| 23  | 2026-10-14 | JSON compatibility           | Amended by 36 |
 | 24  | 2026-10-14 | Version semantics            | Accepted |
-| 25  | 2026-10-14 | Open access, ready to limit  | Accepted |
+| 25  | 2026-10-14 | Open access, ready to limit  | Amended by 34, 36 |
 | 26  | 2026-10-14 | First-request behaviour      | Accepted |
 | 27  | 2026-10-14 | Quality score                | Accepted |
 | 28  | 2026-10-14 | API contract                 | Accepted |
-| 29  | 2026-10-14 | Environments and CI/CD       | Accepted |
+| 29  | 2026-10-14 | Environments and CI/CD       | Amended by 35 |
 | 30  | 2026-10-14 | Testing                      | Accepted |
-| 31  | 2026-10-14 | Service targets and alerting | Accepted |
+| 31  | 2026-10-14 | Service targets and alerting | Amended by 34 |
 | 32  | 2026-10-14 | Monorepo layout              | Accepted |
+| 33  | 2026-10-14 | Secrets in Infisical         | Amended by 35 |
+| 34  | 2026-10-14 | No Claude spending cap       | Accepted |
+| 35  | 2026-10-14 | Local + production only      | Accepted |
+| 36  | 2026-10-14 | Launch limits                | Accepted |
+| 37  | 2026-10-14 | Single Axiom dataset         | Accepted |
+| 38  | 2026-10-14 | arXiv client identity        | Accepted |
 
 ## 1. Drop-in API + own formats
 
@@ -236,10 +242,19 @@ Neon is the Postgres provider, connected through Hyperdrive.
 
 ## 19. Docs site via Blume
 
-Public docs site (API, formats, MCP tools) built with Blume.
+- Public docs site built with Blume (Markdown/MDX, Astro under the hood) in
+  `apps/docs`. A day-one feature, launched with the API.
+- Covers: drop-in compatibility, formats and URLs, the document tree and anchors,
+  JSON schema, `Prefer` behaviour, MCP tools, errors, limits, changelog.
+- API reference generated from Hono's OpenAPI; schema reference generated from
+  Effect Schema (decision 23).
+- Kept up to date: any change to routes, formats, schema, MCP tools or limits
+  updates the docs in the same pull request.
+- Deployed to Cloudflare with the rest of the stack via Alchemy, at
+  `docs.arxivv.org`. Scaffolded when implementation starts.
 
-**Why:** chosen by product. OpenAPI from Hono and the document tree schema feed
-the reference pages.
+**Why:** developers and agents need an accurate contract from day one. Blume
+also outputs `llms.txt` and raw Markdown routes, so the docs are agent-readable.
 
 ## 20. Tree sources and converters
 
@@ -390,7 +405,8 @@ can only fetch plain URLs.
 - Every pull request gets a preview deploy with its own Neon branch.
 - GitHub Actions: Oxlint, Oxfmt check, tsgo, Vitest.
 - Merge to `main` deploys staging; a tagged release deploys production.
-- Secrets managed through Alchemy. Rollback by redeploying the previous version.
+- Secrets from Infisical via Alchemy (decision 33). Rollback by redeploying the
+  previous version.
 
 **Why:** safe, reviewable changes with production-like previews.
 
@@ -430,3 +446,65 @@ can only fetch plain URLs.
 
 **Why:** MCP deploys independently and can move to Agents SDK later. One tree
 package means Markdown renders identically in edge, pipeline and MCP.
+
+## 33. Secrets in Infisical
+
+- All secrets live in Infisical and are loaded by Alchemy's `Infisical.Secrets`
+  module. Nothing secret in the repo, `.env` files or GitHub secrets.
+- Covers deploy secrets (Cloudflare API token, Neon API key) and runtime
+  secrets bound to Workers and Containers (Anthropic API key, Axiom token).
+- Alchemy stages map to Infisical environments (`dev`, `prod`; decision 35).
+- Local: Universal Auth machine identity via `alchemy profile edit --add Infisical`.
+- CI: GitHub Actions OIDC with `INFISICAL_IDENTITY_ID` (`id-token: write`), so no
+  long-lived Infisical token in GitHub.
+
+**Why:** one source of truth for secrets across local, CI and every stage, with
+no static credentials in CI.
+
+## 34. No Claude spending cap
+
+Amends decisions 25 and 31.
+
+- No global daily budget on LLM enrichment for now.
+- Keep a queue concurrency limit (operational protection, not a cost cap).
+- Claude spend stays on the Axiom dashboard; the "budget at 80%" alert is dropped.
+
+**Risk:** with fully open access, enrichment cost scales with anonymous traffic.
+The per-IP rate limit (decision 36) is the main control.
+
+## 35. Local + production only
+
+Amends decisions 29 and 33.
+
+- Two stages: `dev` (local) and `prod`. No staging, no per-PR preview deploys,
+  no Neon preview branches.
+- CI runs Oxlint, Oxfmt, tsgo, Vitest and the golden corpus on every pull request.
+- Merge to `main` deploys production. Rollback by redeploying the previous version.
+- Infisical environments: `dev` and `prod`.
+
+**Why:** test in production for now; keep the pipeline simple until there are users
+to protect. The golden corpus (decision 30) is the main safety net.
+
+## 36. Launch limits
+
+Amends decisions 23 and 25.
+
+- Per-IP rate limit at launch: 60 requests per minute (config, not code).
+- Deprecation period for an old major schema version: 6 months.
+
+## 37. Single Axiom dataset
+
+- One Axiom dataset for all stages. Every event carries a `stage` attribute
+  (`dev` or `prod`); dashboards and alerts filter on `stage = prod`.
+
+**Why:** simplest setup for now; stage filtering keeps local noise out of
+production views.
+
+## 38. arXiv client identity
+
+- Every request to arXiv (HTML, source, API, OAI-PMH) sends
+  `User-Agent: arxivv/<version> (+https://arxivv.org; mailto:x@jxd.dev)`.
+- Requests go through the global rate limiter (decision 22).
+
+**Why:** arXiv asks automated clients to identify themselves with a contact
+address, so they can reach us instead of blocking us.

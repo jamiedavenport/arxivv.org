@@ -78,6 +78,7 @@ under `/<paper>/`, addressed by anchor or slug.
 | Search           | `arxivv.org/search.json?q=attention`     |
 | Feeds            | `arxivv.org/feed/cs.AI.json`             |
 | MCP server       | `arxivv.org/mcp`                         |
+| Docs             | `docs.arxivv.org`                        |
 | llms.txt         | `arxivv.org/llms.txt`                    |
 | Bulk dumps       | `arxivv.org/bulk`                        |
 
@@ -120,6 +121,12 @@ plus results give us leaderboards that are hard to replicate.
 | Prerequisites       | Concepts and papers to read first                        | Learning paths, explanations     | Later |
 | Figure descriptions | What each figure shows: axes, trends, takeaway           | Figures for text-only models     | Later |
 
+**Docs**
+
+- Day-one docs site (Blume): formats, document tree, JSON schema, MCP tools,
+  errors and limits. Generated API and schema references, kept in sync with
+  every change.
+
 **Access**
 
 - MCP server built on the document tree: `outline`, `read`, `cite`,
@@ -151,5 +158,7 @@ A TypeScript monorepo on Cloudflare. Decisions and rationale:
 | HTTP      | Hono                                                     |
 | ORM       | Drizzle                                                  |
 | Infra     | Alchemy                                                  |
+| Secrets   | Infisical (via Alchemy)                                  |
 | Telemetry | Axiom                                                    |
 | Tooling   | Bun, Turborepo, Mise, Oxlint, Oxfmt, tsgo, Vitest        |
+| Docs      | Blume                                                    |
