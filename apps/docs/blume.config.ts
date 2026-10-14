@@ -14,7 +14,7 @@ export default defineConfig({
     llmsTxt: {
       enabled: true,
       details:
-        "arXivv serves every arXiv paper as Markdown, JSON and plain text: append an extension to a paper ID, e.g. `https://arxivv.org/1706.03762.md`. Swap `arxiv.org` for `arxivv.org` in any existing URL and it keeps working. Agents can also connect to the stateless MCP server at `https://arxivv.org/mcp`.",
+        "arXivv serves every arXiv paper as Markdown, JSON and plain text: append an extension to a paper ID, e.g. `https://arxivv.org/1706.03762.md`. Swap `arxiv.org` for `arxivv.org` in any existing URL and it keeps working. Agents can also connect to the stateless MCP server at `https://mcp.arxivv.org/mcp` (also reachable at `https://arxivv.org/mcp`).",
     },
   },
   navigation: {

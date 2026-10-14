@@ -53,6 +53,7 @@ export const Database = Effect.gen(function* () {
     name: `arxivv-${stage}`,
     region: "aws-eu-west-2",
     pgVersion: 17,
+    historyRetentionSeconds: 21_600, // Neon free plan maximum (6 h)
     migrations: "packages/db/migrations",
   });
 });
@@ -62,6 +63,7 @@ export const Hyperdrive = Effect.gen(function* () {
   return yield* Cloudflare.Hyperdrive.Connection("hyperdrive", {
     origin: db.origin,
     dev: db.pooledOrigin,
+    caching: { disabled: true }, // reads must see our own writes (status flags, latest version)
   });
 });
 

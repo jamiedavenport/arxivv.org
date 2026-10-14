@@ -9,10 +9,10 @@ arXivv serves every arXiv paper as clean Markdown, JSON and plain text, built fr
 
 ## Two rules
 
-| Rule                                           | Example                             | Result                          |
-| ---------------------------------------------- | ----------------------------------- | ------------------------------- |
-| **Drop-in:** swap `arxiv.org` for `arxivv.org` | `https://arxivv.org/abs/1706.03762` | arXiv's own response, unchanged |
-| **Our formats:** `/<paper>.<format>`           | `https://arxivv.org/1706.03762.md`  | The paper as Markdown           |
+| Rule                                           | Example                             | Result                |
+| ---------------------------------------------- | ----------------------------------- | --------------------- |
+| **Drop-in:** swap `arxiv.org` for `arxivv.org` | `https://arxivv.org/abs/1706.03762` | arXiv's own response  |
+| **Our formats:** `/<paper>.<format>`           | `https://arxivv.org/1706.03762.md`  | The paper as Markdown |
 
 Formats are `md`, `json` and `txt`. Parts of a paper live under `/<paper>/`.
 
@@ -24,24 +24,30 @@ curl https://arxivv.org/1706.03762/sections/S3.2.md
 
 ## Endpoints
 
-| Resource                 | URL                                      |
-| ------------------------ | ---------------------------------------- |
-| Markdown                 | `arxivv.org/1706.03762.md`               |
-| JSON                     | `arxivv.org/1706.03762.json`             |
-| Plain text               | `arxivv.org/1706.03762.txt`              |
-| A specific version       | `arxivv.org/1706.03762v7.md`             |
-| Outline                  | `arxivv.org/1706.03762/outline.json`     |
-| Section (anchor or slug) | `arxivv.org/1706.03762/sections/S3.2.md` |
-| References               | `arxivv.org/1706.03762/references.json`  |
-| Figures and tables       | `arxivv.org/1706.03762/figures.json`     |
-| One figure               | `arxivv.org/1706.03762/figures/F2.json`  |
-| MCP server               | `arxivv.org/mcp`                         |
+| Resource                 | URL                                                      |
+| ------------------------ | -------------------------------------------------------- |
+| Markdown                 | `arxivv.org/1706.03762.md`                               |
+| JSON                     | `arxivv.org/1706.03762.json`                             |
+| Plain text               | `arxivv.org/1706.03762.txt`                              |
+| A specific version       | `arxivv.org/1706.03762v7.md`                             |
+| Outline                  | `arxivv.org/1706.03762/outline.json`                     |
+| Section (anchor or slug) | `arxivv.org/1706.03762/sections/S3.2.md`                 |
+| References               | `arxivv.org/1706.03762/references.json`                  |
+| Figures and tables       | `arxivv.org/1706.03762/figures.json`                     |
+| One figure               | `arxivv.org/1706.03762/figures/F1.json`                  |
+| Figure image             | `arxivv.org/1706.03762v7/assets/Figures/ModalNet-21.png` |
+| OpenAPI document         | `arxivv.org/openapi.json`                                |
+| MCP server               | `mcp.arxivv.org/mcp` (also `arxivv.org/mcp`)             |
 
 ## Next
 
-- [Drop-in compatibility](/drop-in): which hosts are proxied.
+- [Drop-in compatibility](/drop-in): which hosts are proxied, and how.
 - [Formats and versions](/formats): what each format contains and how caching works.
 - [Document model](/document-model): the tree, anchors and aliases.
 - [First request](/first-request): `Prefer: wait` and async builds.
 - [MCP server](/mcp): tools for agents.
 - [API reference](/api): every endpoint, header and error.
+
+## Self-hosting and source
+
+The source is on GitHub at [jamiedavenport/arxivv.org](https://github.com/jamiedavenport/arxivv.org).
