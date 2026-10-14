@@ -14,7 +14,7 @@ jobs:
       contents: read
     env:
       CI: "true"
-      INFISICAL_IDENTITY_ID: ${{ vars.INFISICAL_IDENTITY_ID }}
+      INFISICAL_IDENTITY_ID: ${{ secrets.INFISICAL_IDENTITY_ID }}
       INFISICAL_OIDC_AUDIENCE: https://github.com/jamiedavenport
     steps:
       - uses: actions/checkout@v5
