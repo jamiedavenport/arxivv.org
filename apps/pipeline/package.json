@@ -1,0 +1,24 @@
+{
+  "name": "arxivv-pipeline",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "0.133.0",
+    "@arxivv/arxiv": "workspace:*",
+    "@arxivv/db": "workspace:*",
+    "@arxivv/infra": "workspace:*",
+    "@arxivv/schema": "workspace:*",
+    "@arxivv/tree": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "catalog:workers",
+    "@cloudflare/workers-types": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:workers"
+  }
+}

@@ -1,0 +1,342 @@
+import {
+  createExecutionContext,
+  createScheduledController,
+  waitOnExecutionContext,
+} from "cloudflare:test";
+import { env, exports } from "cloudflare:workers";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import worker from "../src/index.ts";
+import { BODY_NAMES } from "../src/openapi.ts";
+import { setDbLayer } from "../src/runtime.ts";
+import { makeFakeArxiv, makeFakeDb } from "./fakes.ts";
+
+const fakeDb = makeFakeDb();
+const arxiv = makeFakeArxiv();
+let ipCounter = 0;
+
+const get = (path: string, headers: Record<string, string> = {}) =>
+  exports.default.fetch(`https://arxivv.org${path}`, {
+    headers: { "cf-connecting-ip": `10.0.0.${++ipCounter % 250}`, ...headers },
+  });
+
+beforeAll(async () => {
+  await setDbLayer(fakeDb.layer);
+});
+
+afterAll(async () => {
+  await setDbLayer(undefined);
+});
+
+beforeEach(() => {
+  vi.spyOn(globalThis, "fetch").mockImplementation(arxiv.handler);
+});
+
+describe("papers", () => {
+  it("builds /1706.03762v7.md on the first request, then serves it from R2", async () => {
+    const res = await get("/1706.03762v7.md");
+    const body = await res.text();
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Type")).toBe("text/markdown; charset=utf-8");
+    expect(res.headers.get("X-Arxivv-Schema")).toBe("1");
+    expect(res.headers.get("X-Arxivv-Version")).toBe("7");
+    expect(Number(res.headers.get("X-Arxivv-Quality"))).toBeGreaterThan(0.8);
+    expect(res.headers.get("X-Arxivv-Source")).toBe("arxiv-html");
+    expect(res.headers.get("Vary")).toBe("Prefer");
+    expect(res.headers.get("Cache-Control")).toBe("public, max-age=31536000, immutable");
+    expect(res.headers.get("Link")).toBeNull();
+    expect(body).toMatch(/^---\narxiv: /u);
+    expect(body).toContain('url: "https://arxiv.org/abs/1706.03762v7"');
+    expect(body).toContain("# Attention Is All You Need");
+    expect(arxiv.count("/html/1706.03762v7")).toBe(1);
+    expect(arxiv.count("verb=GetRecord")).toBe(1);
+
+    const stored = await env.PAPERS.get("papers/1706.03762/v7/tree.json");
+    expect(stored).not.toBeNull();
+    await stored?.body.cancel();
+    expect(await env.PAPERS.head("papers/1706.03762/v7/raw/html/index.html")).not.toBeNull();
+    expect(await env.PAPERS.head("papers/1706.03762/v7/raw/oai.json")).not.toBeNull();
+    const inferred = await env.PAPERS.get("papers/1706.03762/v7/inferred.json");
+    expect(await inferred?.json()).toMatchObject({ status: "pending" });
+    expect(fakeDb.versions.get("1706.03762")?.find((v) => v.version === 7)?.treeStatus).toBe(
+      "ready",
+    );
+
+    const again = await get("/1706.03762v7.md");
+    expect(await again.text()).toBe(body);
+    expect(arxiv.count("/html/1706.03762v7")).toBe(1);
+  });
+
+  it("coalesces concurrent first requests into one build", async () => {
+    const responses = await Promise.all([1, 2, 3].map(() => get("/1706.03762v5.json")));
+    expect(responses.map((r) => r.status)).toEqual([200, 200, 200]);
+    expect(arxiv.count("/html/1706.03762v5")).toBe(1);
+  });
+
+  it("resolves /1706.03762.json to the latest version", async () => {
+    const res = await get("/1706.03762.json");
+    const body: any = await res.json();
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Type")).toBe("application/json");
+    expect(res.headers.get("Link")).toBe('</1706.03762v7.json>; rel="canonical"');
+    expect(res.headers.get("Cache-Tag")).toBe("paper:1706.03762");
+    expect(res.headers.get("Cache-Control")).toBe("public, max-age=30");
+    expect(res.headers.get("Retry-After")).toBe("10");
+    expect(res.headers.get("X-Arxivv-Version")).toBe("7");
+    expect(body).toMatchObject({
+      schema: 1,
+      id: "1706.03762",
+      version: 7,
+      latestVersion: 7,
+      idv: "1706.03762v7",
+      urls: {
+        arxiv: { abs: "https://arxiv.org/abs/1706.03762v7" },
+        arxivv: {
+          md: "https://arxivv.org/1706.03762v7.md",
+          outline: "https://arxivv.org/1706.03762v7/outline.json",
+        },
+      },
+      metadata: { title: "Attention Is All You Need", primaryCategory: "cs.CL" },
+      build: { source: "arxiv-html" },
+      tokens: { method: "chars/4" },
+      inferred: { status: "pending" },
+    });
+    expect(body.metadata.versions).toHaveLength(7);
+    expect(body.tokens.approx).toBeGreaterThan(1000);
+  });
+
+  it("serves the outline, sections, references and figures", async () => {
+    const outline = await get("/1706.03762v7/outline.json");
+    const o: any = await outline.json();
+    expect(outline.status).toBe(200);
+    expect(o).toMatchObject({ idv: "1706.03762v7", inferred: { status: "pending" } });
+    expect(o.sections.length).toBeGreaterThan(3);
+    expect(o.authors).toContain("Ashish Vaswani");
+
+    const byAlias = await get("/1706.03762v7/sections/S3.2.md");
+    const bySlug = await get("/1706.03762v7/sections/attention.md");
+    const byId = await get("/1706.03762v7/sections/S3.SS2.md");
+    expect(byAlias.status).toBe(200);
+    expect(byAlias.headers.get("Content-Type")).toBe("text/markdown; charset=utf-8");
+    const section = await byAlias.text();
+    expect(section).toMatch(/^### 3\.2 Attention \{#S3\.SS2\}/u);
+    expect(await bySlug.text()).toBe(section);
+    expect(await byId.text()).toBe(section);
+
+    const missing = await get("/1706.03762v7/sections/nope.md");
+    expect(missing.status).toBe(404);
+    expect(await missing.json()).toMatchObject({ code: "not-found", status: 404 });
+
+    const refs = await get("/1706.03762v7/references.json");
+    const r: any = await refs.json();
+    expect(r.idv).toBe("1706.03762v7");
+    expect(r.references.length).toBeGreaterThan(30);
+
+    const figs = await get("/1706.03762v7/figures.json");
+    const f: any = await figs.json();
+    expect(f.figures.length).toBeGreaterThan(0);
+    expect(f.figures[0].images[0].url).toMatch(/^https:\/\/arxivv\.org\/1706\.03762v7\/assets\//u);
+    expect(f.tables.length).toBeGreaterThan(0);
+
+    const fig = await get("/1706.03762v7/figures/F1.json");
+    const one: any = await fig.json();
+    expect(fig.status).toBe(200);
+    expect(one).toMatchObject({ id: f.figures[0].id, number: "1" });
+    expect((await get("/1706.03762v7/figures/F99.json")).status).toBe(404);
+
+    const text = await get("/1706.03762v7.txt");
+    expect(text.headers.get("Content-Type")).toBe("text/plain; charset=utf-8");
+    expect(await text.text()).toContain("Attention Is All You Need");
+  });
+
+  it("streams mirrored assets and 404s until then", async () => {
+    expect((await get("/1706.03762v7/assets/Figures/ModalNet-21.png")).status).toBe(404);
+    await env.PAPERS.put("papers/1706.03762/v7/raw/html/assets/Figures/ModalNet-21.png", "png", {
+      httpMetadata: { contentType: "image/png" },
+    });
+    const res = await get("/1706.03762v7/assets/Figures/ModalNet-21.png");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Type")).toBe("image/png");
+    expect(res.headers.get("Cache-Control")).toBe("public, max-age=31536000, immutable");
+    expect(new TextDecoder().decode(await res.arrayBuffer())).toBe("png");
+  });
+
+  it("returns 202 + Location for ?async on an unbuilt version", async () => {
+    const res = await get("/1706.03762v6.md?async");
+    expect(res.status).toBe(202);
+    expect(res.headers.get("Location")).toBe("https://arxivv.org/1706.03762v6.md?async");
+    expect(res.headers.get("Retry-After")).toBe("5");
+    expect(res.headers.get("Preference-Applied")).toBe("respond-async");
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expect(await res.json()).toEqual({
+      status: "building",
+      location: "https://arxivv.org/1706.03762v6.md?async",
+    });
+    await vi.waitFor(async () => {
+      expect(await env.PAPERS.head("papers/1706.03762/v6/tree.json")).not.toBeNull();
+    });
+    const built = await get("/1706.03762v6.md", { Prefer: "respond-async" });
+    expect(built.status).toBe(200);
+    expect(built.headers.get("Preference-Applied")).toBeNull();
+  });
+
+  it("honours Prefer: wait=N", async () => {
+    const started = Date.now();
+    const res = await get("/1706.03762v7.json", { Prefer: "wait=1" });
+    expect(res.status).toBe(200);
+    expect(Date.now() - started).toBeGreaterThanOrEqual(900);
+    expect(res.headers.get("Preference-Applied")).toBe("wait=1");
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expect(res.headers.get("Vary")).toBe("Prefer");
+  });
+
+  it("returns the ready inferred fields without pending caching", async () => {
+    await env.PAPERS.put(
+      "papers/1706.03762/v7/inferred.json",
+      JSON.stringify({
+        status: "ready",
+        models: [{ model: "claude-haiku-4-5", fields: ["tldr"] }],
+        promptVersion: "test",
+        generatedAt: "2026-10-14T00:00:00Z",
+        fields: {
+          tldr: "Transformers.",
+          contributions: ["Attention only"],
+          paperType: "method",
+          entities: { tasks: [], methods: [], datasets: [], metrics: [], models: [] },
+          results: [],
+          artifacts: [],
+        },
+      }),
+    );
+    const res = await get("/1706.03762v7/outline.json");
+    expect(res.headers.get("Cache-Control")).toBe("public, max-age=31536000, immutable");
+    expect(await res.json()).toMatchObject({
+      inferred: { status: "ready", tldr: "Transformers.", paperType: "method" },
+    });
+  });
+});
+
+describe("errors", () => {
+  it("rejects invalid ids with 400 problem+json", async () => {
+    const res = await get("/1706.037620.md");
+    expect(res.status).toBe(400);
+    expect(res.headers.get("Content-Type")).toBe("application/problem+json");
+    expect(await res.json()).toEqual({
+      type: "https://arxivv.org/errors/invalid-id",
+      title: "Invalid paper ID",
+      status: 400,
+      detail: "Not an arXiv identifier: 1706.037620",
+      instance: "/1706.037620.md",
+      code: "invalid-id",
+    });
+  });
+
+  it("maps a version arXiv does not know to 404 and missing HTML to 422", async () => {
+    const unknown = await get("/1706.03762v99.md");
+    expect(unknown.status).toBe(404);
+    expect(await unknown.json()).toMatchObject({ code: "not-found" });
+
+    const noHtml = await get("/1706.03762v1.md");
+    expect(noHtml.status).toBe(422);
+    expect(await noHtml.json()).toMatchObject({
+      type: "https://arxivv.org/errors/no-html",
+      code: "no-html",
+    });
+    expect(fakeDb.versions.get("1706.03762")?.find((v) => v.version === 1)?.treeStatus).toBe(
+      "failed",
+    );
+
+    const unknownPaper = await get("/2501.99999.md");
+    expect(unknownPaper.status).toBe(404);
+  });
+});
+
+describe("other routes", () => {
+  it("proxies arXiv paths with our User-Agent", async () => {
+    const res = await get("/abs/1706.03762", { "User-Agent": "client/1.0" });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("X-Upstream")).toBe("fake-arxiv");
+    expect(res.headers.get("X-Arxivv-Schema")).toBeNull();
+    expect(await res.json()).toEqual({
+      path: "/abs/1706.03762",
+      ua: "arxivv/0.1.0-test (+https://arxivv.org; mailto:test@arxivv.org)",
+      host: "arxiv.org",
+    });
+    const sent = arxiv.received.findLast((r) => r.url === "https://arxiv.org/abs/1706.03762");
+    expect(sent?.headers["cf-connecting-ip"]).toBeUndefined();
+  });
+
+  it("serves /health, /llms.txt, /openapi.json and 404s /mcp without MCP_URL", async () => {
+    expect(await (await get("/health")).json()).toEqual({ ok: true, version: "0.1.0-test" });
+    expect(await (await get("/llms.txt")).text()).toContain("docs.arxivv.org");
+    const spec: any = await (await get("/openapi.json")).json();
+    expect(spec.openapi).toBe("3.1.0");
+    expect(Object.keys(spec.paths)).toContain("/{idv}/sections/{anchor}.md");
+    for (const name of Object.values(BODY_NAMES)) {
+      expect(spec.components.schemas).toHaveProperty(name);
+    }
+    const mcp = await get("/mcp");
+    expect(mcp.status).toBe(404);
+    expect(await mcp.json()).toMatchObject({ code: "not-found" });
+  });
+
+  it("rate limits per client IP with 429 + Retry-After", async () => {
+    const responses = await Promise.all(
+      Array.from({ length: 80 }, () => get("/health", { "cf-connecting-ip": "192.0.2.1" })),
+    );
+    const limited = responses.find((res) => res.status === 429);
+    expect(limited).toBeDefined();
+    expect(limited?.headers.get("Retry-After")).toBe("60");
+    expect(await limited?.json()).toMatchObject({ code: "rate-limited", status: 429 });
+    expect((await get("/health")).status).toBe(200);
+  });
+});
+
+describe("ArxivGate", () => {
+  it("returns increasing delayMs under burst", async () => {
+    const stub = env.ARXIV_GATE.getByName("test-burst");
+    const responses = await Promise.all(
+      Array.from({ length: 8 }, () =>
+        stub.fetch("https://gate/acquire?bucket=build", { method: "POST" }),
+      ),
+    );
+    const bodies = await Promise.all(responses.map((res) => res.json<{ delayMs: number }>()));
+    const delays = bodies.map((body) => body.delayMs).toSorted((a, b) => a - b);
+    expect(delays.slice(0, 4)).toEqual([0, 0, 0, 0]);
+    for (let i = 5; i < delays.length; i++) {
+      expect(delays[i]).toBeGreaterThan(delays[i - 1] ?? 0);
+    }
+  });
+});
+
+describe("harvest", () => {
+  it("upserts yesterday's records and purges papers that gained versions", async () => {
+    const versions = fakeDb.versions.get("1706.03762") ?? [];
+    fakeDb.versions.set(
+      "1706.03762",
+      versions.filter((v) => v.version <= 5),
+    );
+    const purge = vi.fn<CacheContext["purge"]>(async () => ({
+      success: true,
+      errors: [],
+    }));
+    const ctx = createExecutionContext();
+    Object.defineProperty(ctx, "cache", { value: { purge, invalidate: purge } });
+    await worker.scheduled(
+      createScheduledController({ scheduledTime: Date.UTC(2026, 9, 14, 3), cron: "0 3 * * *" }),
+      env,
+      ctx,
+    );
+    await waitOnExecutionContext(ctx);
+    const list = arxiv.received.filter((r) => r.url.includes("verb=ListRecords"));
+    expect(list).toHaveLength(2);
+    expect(list[0]?.url).toContain("from=2026-10-13");
+    expect(list[0]?.url).toContain("until=2026-10-13");
+    expect(list[1]?.url).toContain("resumptionToken=page-2");
+    expect(purge).toHaveBeenCalledWith({ tags: ["paper:1706.03762"] });
+    expect(fakeDb.runs.at(-1)).toMatchObject({
+      fromDate: "2026-10-13",
+      status: "ok",
+      records: 2,
+    });
+  });
+});

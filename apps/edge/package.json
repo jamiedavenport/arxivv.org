@@ -1,0 +1,25 @@
+{
+  "name": "arxivv-edge",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "openapi": "bun scripts/write-openapi.ts"
+  },
+  "dependencies": {
+    "@arxivv/arxiv": "workspace:*",
+    "@arxivv/db": "workspace:*",
+    "@arxivv/infra": "workspace:*",
+    "@arxivv/schema": "workspace:*",
+    "@arxivv/tree": "workspace:*",
+    "effect": "catalog:",
+    "hono": "catalog:"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "catalog:workers",
+    "@cloudflare/workers-types": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:workers"
+  }
+}

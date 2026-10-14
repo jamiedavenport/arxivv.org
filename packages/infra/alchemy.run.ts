@@ -14,7 +14,7 @@ const ARXIVV_VERSION =
   "version" in rootPackage && typeof rootPackage.version === "string"
     ? rootPackage.version
     : "0.1.0";
-const COMPATIBILITY = { date: "2026-10-01" };
+const COMPATIBILITY = { date: "2026-10-01", flags: ["nodejs_compat"] };
 const OBSERVABILITY = { enabled: true, logs: { enabled: true, invocationLogs: true } };
 
 const telemetry = {

@@ -6,7 +6,7 @@ const root = new URL("..", import.meta.url).pathname;
 const sqlFiles = (dir: string) =>
   readdirSync(dir)
     .filter((f) => f.endsWith(".sql"))
-    .sort();
+    .toSorted();
 
 describe("migrations/", () => {
   it("mirrors drizzle/*.sql (run `bun run db:generate` to refresh)", () => {

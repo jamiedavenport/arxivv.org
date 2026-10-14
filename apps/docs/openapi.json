@@ -3,7 +3,7 @@
   "info": {
     "title": "arXivv API",
     "version": "0.1.0",
-    "description": "Every arXiv paper as Markdown, JSON and plain text, plus its parts by anchor. Hand-authored placeholder; it will be replaced by the spec generated from `apps/edge`.\n\nOld-style IDs (`hep-th/9901001`) work in every path; they are shown here with a new-style `idv` for brevity."
+    "description": "Every arXiv paper as Markdown, JSON and plain text, plus its parts by anchor. One rule: `/<paper>.<format>`. Any other path is proxied to arXiv unchanged (drop-in API). Generated from `apps/edge`."
   },
   "servers": [
     {
@@ -35,9 +35,6 @@
             "$ref": "#/components/parameters/Prefer"
           },
           {
-            "$ref": "#/components/parameters/Wait"
-          },
-          {
             "$ref": "#/components/parameters/Async"
           }
         ],
@@ -63,19 +60,18 @@
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
-              "Preference-Applied": {
-                "$ref": "#/components/headers/Preference-Applied"
+              "Cache-Tag": {
+                "$ref": "#/components/headers/Cache-Tag"
               },
-              "Retry-After": {
-                "$ref": "#/components/headers/Retry-After"
+              "Vary": {
+                "$ref": "#/components/headers/Vary"
               }
             },
             "content": {
               "text/markdown": {
                 "schema": {
                   "type": "string"
-                },
-                "example": "---\narxiv: \"1706.03762\"\nversion: 7\ntitle: Attention Is All You Need\n---\n\n# Attention Is All You Need\n\n## Abstract\n\nThe dominant sequence transduction models...\n"
+                }
               }
             }
           },
@@ -88,17 +84,17 @@
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
-          "429": {
-            "$ref": "#/components/responses/RateLimited"
-          },
-          "502": {
-            "$ref": "#/components/responses/Upstream"
-          },
           "422": {
             "$ref": "#/components/responses/NoHtml"
           },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
           "500": {
             "$ref": "#/components/responses/BuildFailed"
+          },
+          "502": {
+            "$ref": "#/components/responses/Upstream"
           }
         }
       }
@@ -117,10 +113,10 @@
             "$ref": "#/components/parameters/Prefer"
           },
           {
-            "$ref": "#/components/parameters/Wait"
+            "$ref": "#/components/parameters/Async"
           },
           {
-            "$ref": "#/components/parameters/Async"
+            "$ref": "#/components/parameters/Wait"
           }
         ],
         "responses": {
@@ -144,6 +140,12 @@
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
+              },
+              "Cache-Tag": {
+                "$ref": "#/components/headers/Cache-Tag"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/Vary"
               },
               "Preference-Applied": {
                 "$ref": "#/components/headers/Preference-Applied"
@@ -169,17 +171,17 @@
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
-          "429": {
-            "$ref": "#/components/responses/RateLimited"
-          },
-          "502": {
-            "$ref": "#/components/responses/Upstream"
-          },
           "422": {
             "$ref": "#/components/responses/NoHtml"
           },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
           "500": {
             "$ref": "#/components/responses/BuildFailed"
+          },
+          "502": {
+            "$ref": "#/components/responses/Upstream"
           }
         }
       }
@@ -189,16 +191,13 @@
         "operationId": "getPaperText",
         "tags": ["Papers"],
         "summary": "Paper as plain text",
-        "description": "Markdown with formatting stripped: headings as plain lines, math kept as LaTeX.",
+        "description": "The Markdown rendering with formatting stripped; math is kept as LaTeX.",
         "parameters": [
           {
             "$ref": "#/components/parameters/Idv"
           },
           {
             "$ref": "#/components/parameters/Prefer"
-          },
-          {
-            "$ref": "#/components/parameters/Wait"
           },
           {
             "$ref": "#/components/parameters/Async"
@@ -226,11 +225,11 @@
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
-              "Preference-Applied": {
-                "$ref": "#/components/headers/Preference-Applied"
+              "Cache-Tag": {
+                "$ref": "#/components/headers/Cache-Tag"
               },
-              "Retry-After": {
-                "$ref": "#/components/headers/Retry-After"
+              "Vary": {
+                "$ref": "#/components/headers/Vary"
               }
             },
             "content": {
@@ -250,17 +249,17 @@
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
-          "429": {
-            "$ref": "#/components/responses/RateLimited"
-          },
-          "502": {
-            "$ref": "#/components/responses/Upstream"
-          },
           "422": {
             "$ref": "#/components/responses/NoHtml"
           },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
           "500": {
             "$ref": "#/components/responses/BuildFailed"
+          },
+          "502": {
+            "$ref": "#/components/responses/Upstream"
           }
         }
       }
@@ -270,7 +269,7 @@
         "operationId": "getOutline",
         "tags": ["Parts"],
         "summary": "Paper outline",
-        "description": "Everything an agent needs to plan in one call: title, TL;DR, contributions, paper type, section tree with anchors and token counts, figures and tables.",
+        "description": "Title, authors, abstract, inferred summary, and the section tree with per-section token counts, plus figure/table captions and counts.",
         "parameters": [
           {
             "$ref": "#/components/parameters/Idv"
@@ -279,10 +278,10 @@
             "$ref": "#/components/parameters/Prefer"
           },
           {
-            "$ref": "#/components/parameters/Wait"
+            "$ref": "#/components/parameters/Async"
           },
           {
-            "$ref": "#/components/parameters/Async"
+            "$ref": "#/components/parameters/Wait"
           }
         ],
         "responses": {
@@ -306,6 +305,12 @@
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
+              },
+              "Cache-Tag": {
+                "$ref": "#/components/headers/Cache-Tag"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/Vary"
               },
               "Preference-Applied": {
                 "$ref": "#/components/headers/Preference-Applied"
@@ -331,17 +336,17 @@
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
-          "429": {
-            "$ref": "#/components/responses/RateLimited"
-          },
-          "502": {
-            "$ref": "#/components/responses/Upstream"
-          },
           "422": {
             "$ref": "#/components/responses/NoHtml"
           },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
           "500": {
             "$ref": "#/components/responses/BuildFailed"
+          },
+          "502": {
+            "$ref": "#/components/responses/Upstream"
           }
         }
       }
@@ -357,16 +362,13 @@
             "$ref": "#/components/parameters/Idv"
           },
           {
+            "$ref": "#/components/parameters/SectionAnchor"
+          },
+          {
             "$ref": "#/components/parameters/Prefer"
           },
           {
-            "$ref": "#/components/parameters/Wait"
-          },
-          {
             "$ref": "#/components/parameters/Async"
-          },
-          {
-            "$ref": "#/components/parameters/SectionAnchor"
           }
         ],
         "responses": {
@@ -391,11 +393,11 @@
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
-              "Preference-Applied": {
-                "$ref": "#/components/headers/Preference-Applied"
+              "Cache-Tag": {
+                "$ref": "#/components/headers/Cache-Tag"
               },
-              "Retry-After": {
-                "$ref": "#/components/headers/Retry-After"
+              "Vary": {
+                "$ref": "#/components/headers/Vary"
               }
             },
             "content": {
@@ -415,17 +417,17 @@
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
-          "429": {
-            "$ref": "#/components/responses/RateLimited"
-          },
-          "502": {
-            "$ref": "#/components/responses/Upstream"
-          },
           "422": {
             "$ref": "#/components/responses/NoHtml"
           },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
           "500": {
             "$ref": "#/components/responses/BuildFailed"
+          },
+          "502": {
+            "$ref": "#/components/responses/Upstream"
           }
         }
       }
@@ -435,16 +437,13 @@
         "operationId": "getReferences",
         "tags": ["Parts"],
         "summary": "Bibliography",
-        "description": "Every bibliography entry, with arXiv IDs, DOIs and URLs extracted where present.",
+        "description": "Every reference with its text, inline content and any arXiv id, DOI or URL.",
         "parameters": [
           {
             "$ref": "#/components/parameters/Idv"
           },
           {
             "$ref": "#/components/parameters/Prefer"
-          },
-          {
-            "$ref": "#/components/parameters/Wait"
           },
           {
             "$ref": "#/components/parameters/Async"
@@ -472,11 +471,11 @@
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
-              "Preference-Applied": {
-                "$ref": "#/components/headers/Preference-Applied"
+              "Cache-Tag": {
+                "$ref": "#/components/headers/Cache-Tag"
               },
-              "Retry-After": {
-                "$ref": "#/components/headers/Retry-After"
+              "Vary": {
+                "$ref": "#/components/headers/Vary"
               }
             },
             "content": {
@@ -496,17 +495,17 @@
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
-          "429": {
-            "$ref": "#/components/responses/RateLimited"
-          },
-          "502": {
-            "$ref": "#/components/responses/Upstream"
-          },
           "422": {
             "$ref": "#/components/responses/NoHtml"
           },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
           "500": {
             "$ref": "#/components/responses/BuildFailed"
+          },
+          "502": {
+            "$ref": "#/components/responses/Upstream"
           }
         }
       }
@@ -516,16 +515,13 @@
         "operationId": "getFigures",
         "tags": ["Parts"],
         "summary": "Figures and tables",
-        "description": "Every figure (captions, mirrored image URLs, referencing paragraphs) and table.",
+        "description": "Every figure (captions, absolute image URLs) and table (cells), with the paragraphs that reference each.",
         "parameters": [
           {
             "$ref": "#/components/parameters/Idv"
           },
           {
             "$ref": "#/components/parameters/Prefer"
-          },
-          {
-            "$ref": "#/components/parameters/Wait"
           },
           {
             "$ref": "#/components/parameters/Async"
@@ -553,11 +549,11 @@
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
-              "Preference-Applied": {
-                "$ref": "#/components/headers/Preference-Applied"
+              "Cache-Tag": {
+                "$ref": "#/components/headers/Cache-Tag"
               },
-              "Retry-After": {
-                "$ref": "#/components/headers/Retry-After"
+              "Vary": {
+                "$ref": "#/components/headers/Vary"
               }
             },
             "content": {
@@ -577,17 +573,17 @@
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
-          "429": {
-            "$ref": "#/components/responses/RateLimited"
-          },
-          "502": {
-            "$ref": "#/components/responses/Upstream"
-          },
           "422": {
             "$ref": "#/components/responses/NoHtml"
           },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
           "500": {
             "$ref": "#/components/responses/BuildFailed"
+          },
+          "502": {
+            "$ref": "#/components/responses/Upstream"
           }
         }
       }
@@ -597,22 +593,19 @@
         "operationId": "getFigure",
         "tags": ["Parts"],
         "summary": "One figure",
-        "description": "One figure by LaTeXML id (`S3.F1`) or alias (`F2`).",
+        "description": "One figure by LaTeXML id (`S3.F1`) or number alias (`F2`).",
         "parameters": [
           {
             "$ref": "#/components/parameters/Idv"
           },
           {
+            "$ref": "#/components/parameters/FigureAnchor"
+          },
+          {
             "$ref": "#/components/parameters/Prefer"
           },
           {
-            "$ref": "#/components/parameters/Wait"
-          },
-          {
             "$ref": "#/components/parameters/Async"
-          },
-          {
-            "$ref": "#/components/parameters/FigureAnchor"
           }
         ],
         "responses": {
@@ -637,11 +630,11 @@
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
-              "Preference-Applied": {
-                "$ref": "#/components/headers/Preference-Applied"
+              "Cache-Tag": {
+                "$ref": "#/components/headers/Cache-Tag"
               },
-              "Retry-After": {
-                "$ref": "#/components/headers/Retry-After"
+              "Vary": {
+                "$ref": "#/components/headers/Vary"
               }
             },
             "content": {
@@ -661,17 +654,69 @@
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
+          "422": {
+            "$ref": "#/components/responses/NoHtml"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/BuildFailed"
+          },
+          "502": {
+            "$ref": "#/components/responses/Upstream"
+          }
+        }
+      }
+    },
+    "/{idv}/assets/{path}": {
+      "get": {
+        "operationId": "getAsset",
+        "tags": ["Parts"],
+        "summary": "Figure image or other HTML asset",
+        "description": "A file referenced by the arXiv HTML (e.g. `Figures/ModalNet-21.png`), mirrored asynchronously after the first build. 404 until mirrored.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Idv"
+          },
+          {
+            "$ref": "#/components/parameters/AssetPath"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Arxivv-Schema": {
+                "$ref": "#/components/headers/X-Arxivv-Schema"
+              },
+              "X-Arxivv-Version": {
+                "$ref": "#/components/headers/X-Arxivv-Version"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidId"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           },
           "502": {
             "$ref": "#/components/responses/Upstream"
-          },
-          "422": {
-            "$ref": "#/components/responses/NoHtml"
-          },
-          "500": {
-            "$ref": "#/components/responses/BuildFailed"
           }
         }
       }
@@ -683,7 +728,7 @@
         "name": "idv",
         "in": "path",
         "required": true,
-        "description": "Paper ID, optionally with version. Unversioned resolves to the latest version.",
+        "description": "arXiv ID, optionally with version (`1706.03762`, `1706.03762v7`). Old-style IDs keep their slash (`hep-th/9901001v1`). Unversioned resolves to the latest version.",
         "schema": {
           "type": "string"
         },
@@ -700,7 +745,7 @@
         "name": "anchor",
         "in": "path",
         "required": true,
-        "description": "Section id, alias or slug.",
+        "description": "Section id (`S3.SS2`), alias (`S3.2`) or slug (`attention`).",
         "schema": {
           "type": "string"
         },
@@ -710,11 +755,21 @@
         "name": "anchor",
         "in": "path",
         "required": true,
-        "description": "Figure id or alias.",
+        "description": "Figure id (`S3.F1`) or number alias (`F2`).",
         "schema": {
           "type": "string"
         },
-        "example": "F2"
+        "example": "F1"
+      },
+      "AssetPath": {
+        "name": "path",
+        "in": "path",
+        "required": true,
+        "description": "Asset path relative to the version's asset root, as in `Image.src`.",
+        "schema": {
+          "type": "string"
+        },
+        "example": "Figures/ModalNet-21.png"
       },
       "Prefer": {
         "name": "Prefer",
@@ -793,14 +848,28 @@
         "example": "</1706.03762v7.md>; rel=\"canonical\""
       },
       "Cache-Control": {
-        "description": "Immutable for versioned URLs; short-lived for unversioned or pending; `no-store` when a preference was applied.",
+        "description": "`public, max-age=31536000, immutable` for versioned URLs; `public, max-age=3600, stale-while-revalidate=86400` for unversioned; `max-age=30` while inferred fields are pending; `no-store` when a preference was applied.",
         "schema": {
           "type": "string"
         },
         "example": "public, max-age=31536000, immutable"
       },
+      "Cache-Tag": {
+        "description": "`paper:{id}` on unversioned responses.",
+        "schema": {
+          "type": "string"
+        },
+        "example": "paper:1706.03762"
+      },
+      "Vary": {
+        "description": "Always `Prefer`.",
+        "schema": {
+          "type": "string"
+        },
+        "example": "Prefer"
+      },
       "Preference-Applied": {
-        "description": "Echoes the applied `Prefer` value.",
+        "description": "The applied `Prefer` value(s).",
         "schema": {
           "type": "string"
         },
@@ -816,19 +885,36 @@
     },
     "responses": {
       "Accepted": {
-        "description": "Accepted (`Prefer: respond-async` or `?async`, tree not yet built). Poll `Location`.",
+        "description": "Accepted (`Prefer: respond-async` or `?async`, tree not yet built). Poll `Location` (the requested URL).",
         "headers": {
           "Location": {
+            "description": "URL to poll.",
             "schema": {
               "type": "string"
-            },
-            "description": "URL to poll."
+            }
           },
           "Retry-After": {
             "$ref": "#/components/headers/Retry-After"
           },
           "Preference-Applied": {
             "$ref": "#/components/headers/Preference-Applied"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": ["status", "location"],
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": ["building"]
+                },
+                "location": {
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       },
@@ -842,13 +928,16 @@
             "example": {
               "type": "https://arxivv.org/errors/invalid-id",
               "title": "Invalid paper ID",
-              "status": 400
+              "status": 400,
+              "detail": "Invalid paper ID",
+              "instance": "/1706.03762v7.md",
+              "code": "invalid-id"
             }
           }
         }
       },
       "NotFound": {
-        "description": "Paper or part not found",
+        "description": "Paper, version or part not found",
         "content": {
           "application/problem+json": {
             "schema": {
@@ -856,8 +945,11 @@
             },
             "example": {
               "type": "https://arxivv.org/errors/not-found",
-              "title": "Paper or part not found",
-              "status": 404
+              "title": "Not found",
+              "status": 404,
+              "detail": "Paper, version or part not found",
+              "instance": "/1706.03762v7.md",
+              "code": "not-found"
             }
           }
         }
@@ -872,37 +964,10 @@
             "example": {
               "type": "https://arxivv.org/errors/no-html",
               "title": "arXiv has no HTML for this version",
-              "status": 422
-            }
-          }
-        }
-      },
-      "BuildFailed": {
-        "description": "Tree build failed",
-        "content": {
-          "application/problem+json": {
-            "schema": {
-              "$ref": "#/components/schemas/Problem"
-            },
-            "example": {
-              "type": "https://arxivv.org/errors/build-failed",
-              "title": "Tree build failed",
-              "status": 500
-            }
-          }
-        }
-      },
-      "Upstream": {
-        "description": "arXiv returned an error",
-        "content": {
-          "application/problem+json": {
-            "schema": {
-              "$ref": "#/components/schemas/Problem"
-            },
-            "example": {
-              "type": "https://arxivv.org/errors/upstream",
-              "title": "arXiv returned an error",
-              "status": 502
+              "status": 422,
+              "detail": "arXiv has no HTML for this version",
+              "instance": "/1706.03762v7.md",
+              "code": "no-html"
             }
           }
         }
@@ -917,7 +982,10 @@
             "example": {
               "type": "https://arxivv.org/errors/rate-limited",
               "title": "Rate limit exceeded",
-              "status": 429
+              "status": 429,
+              "detail": "Rate limit exceeded",
+              "instance": "/1706.03762v7.md",
+              "code": "rate-limited"
             }
           }
         },
@@ -926,45 +994,192 @@
             "$ref": "#/components/headers/Retry-After"
           }
         }
-      }
-    },
-    "schemas": {
-      "QualityStats": {
-        "type": "object",
-        "description": "Counts behind the quality score.",
-        "properties": {
-          "errors": {
-            "type": "integer"
-          },
-          "sections": {
-            "type": "integer"
-          },
-          "paragraphs": {
-            "type": "integer"
-          },
-          "mathNodes": {
-            "type": "integer"
-          },
-          "mathWithoutLatex": {
-            "type": "integer"
-          },
-          "cites": {
-            "type": "integer"
-          },
-          "unresolvedCites": {
-            "type": "integer"
-          },
-          "figures": {
-            "type": "integer"
-          },
-          "figuresWithoutImages": {
-            "type": "integer"
+      },
+      "BuildFailed": {
+        "description": "Tree build failed",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "https://arxivv.org/errors/build-failed",
+              "title": "Tree build failed",
+              "status": 500,
+              "detail": "Tree build failed",
+              "instance": "/1706.03762v7.md",
+              "code": "build-failed"
+            }
           }
         }
       },
+      "Upstream": {
+        "description": "arXiv (or another upstream) returned an error",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "https://arxivv.org/errors/upstream",
+              "title": "Upstream error",
+              "status": 502,
+              "detail": "arXiv (or another upstream) returned an error",
+              "instance": "/1706.03762v7.md",
+              "code": "upstream"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "PaperId": {
+        "type": "string",
+        "pattern": "^(?:\\d{4}\\.\\d{4,5}|[a-z-]+(?:\\.[A-Z]{2})?\\/\\d{7})$",
+        "description": "arXiv identifier without version: new style `1706.03762` or old style `hep-th/9901001`"
+      },
+      "Version": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 9007199254740991,
+        "description": "arXiv version number (1-based)"
+      },
+      "Idv": {
+        "type": "string",
+        "pattern": "^(?:\\d{4}\\.\\d{4,5}|[a-z-]+(?:\\.[A-Z]{2})?\\/\\d{7})v[1-9]\\d*$",
+        "description": "arXiv identifier with version, e.g. `1706.03762v7`"
+      },
+      "OaiVersion": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "submittedAt": {
+            "type": "string",
+            "description": "ISO 8601 timestamp"
+          },
+          "sourceType": {
+            "type": "string"
+          }
+        },
+        "required": ["version", "submittedAt"],
+        "additionalProperties": true,
+        "description": "One version entry from arXivRaw"
+      },
+      "PaperMetadata": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "authors": {
+            "type": "string",
+            "description": "Author list as given by arXiv"
+          },
+          "abstract": {
+            "type": "string"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "primaryCategory": {
+            "type": "string"
+          },
+          "license": {
+            "type": "string"
+          },
+          "doi": {
+            "type": "string"
+          },
+          "journalRef": {
+            "type": "string"
+          },
+          "comments": {
+            "type": "string"
+          },
+          "reportNo": {
+            "type": "string"
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OaiVersion"
+            }
+          }
+        },
+        "required": ["title", "authors", "abstract", "categories", "primaryCategory", "versions"],
+        "additionalProperties": true,
+        "description": "Paper metadata from arXivRaw"
+      },
+      "QualityStats": {
+        "type": "object",
+        "properties": {
+          "errors": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "sections": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "paragraphs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "mathNodes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "mathWithoutLatex": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "cites": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "unresolvedCites": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "figures": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "figuresWithoutImages": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "errors",
+          "sections",
+          "paragraphs",
+          "mathNodes",
+          "mathWithoutLatex",
+          "cites",
+          "unresolvedCites",
+          "figures",
+          "figuresWithoutImages"
+        ],
+        "additionalProperties": true,
+        "description": "Counts collected while building the tree"
+      },
       "Quality": {
         "type": "object",
-        "required": ["score", "stats"],
         "properties": {
           "score": {
             "type": "number",
@@ -974,95 +1189,554 @@
           "stats": {
             "$ref": "#/components/schemas/QualityStats"
           }
-        }
+        },
+        "required": ["score", "stats"],
+        "additionalProperties": true,
+        "description": "Build quality score in [0, 1] and its inputs"
       },
       "Tokens": {
         "type": "object",
-        "required": ["approx", "method"],
         "properties": {
           "approx": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "method": {
-            "const": "chars/4"
+            "type": "string",
+            "enum": ["chars/4"]
           }
+        },
+        "required": ["approx", "method"],
+        "additionalProperties": true,
+        "description": "Approximate token count, `ceil(chars / 4)`"
+      },
+      "TextInline": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["text"]
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": ["type", "text"],
+        "additionalProperties": true,
+        "description": "Plain text"
+      },
+      "InlineStyle": {
+        "type": "string",
+        "enum": ["emph", "strong", "code", "sub", "sup", "smallcaps", "underline"],
+        "description": "Inline formatting style"
+      },
+      "SpanInline": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["span"]
+          },
+          "style": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InlineStyle"
+            }
+          },
+          "content": {
+            "$ref": "#/components/schemas/Arrays_"
+          }
+        },
+        "required": ["type", "style", "content"],
+        "additionalProperties": true,
+        "description": "Formatted inline content"
+      },
+      "MathInline": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["math"]
+          },
+          "id": {
+            "type": "string"
+          },
+          "latex": {
+            "type": "string"
+          }
+        },
+        "required": ["type", "latex"],
+        "additionalProperties": true,
+        "description": "Inline math; `latex` comes from the LaTeXML alttext"
+      },
+      "CiteInline": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["cite"]
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Bibliography ids"
+          },
+          "content": {
+            "$ref": "#/components/schemas/Arrays_"
+          }
+        },
+        "required": ["type", "targets", "content"],
+        "additionalProperties": true,
+        "description": "Citation of bibliography entries"
+      },
+      "RefInline": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["ref"]
+          },
+          "target": {
+            "type": "string"
+          },
+          "content": {
+            "$ref": "#/components/schemas/Arrays_"
+          }
+        },
+        "required": ["type", "target", "content"],
+        "additionalProperties": true,
+        "description": "Cross-reference to any node id"
+      },
+      "LinkInline": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["link"]
+          },
+          "href": {
+            "type": "string"
+          },
+          "content": {
+            "$ref": "#/components/schemas/Arrays_"
+          }
+        },
+        "required": ["type", "href", "content"],
+        "additionalProperties": true,
+        "description": "Hyperlink"
+      },
+      "FootnoteRefInline": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["footnoteRef"]
+          },
+          "target": {
+            "type": "string"
+          }
+        },
+        "required": ["type", "target"],
+        "additionalProperties": true,
+        "description": "Reference to an entry in `Document.footnotes`"
+      },
+      "BreakInline": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["break"]
+          }
+        },
+        "required": ["type"],
+        "additionalProperties": true,
+        "description": "Line break"
+      },
+      "Inline": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/TextInline"
+          },
+          {
+            "$ref": "#/components/schemas/SpanInline"
+          },
+          {
+            "$ref": "#/components/schemas/MathInline"
+          },
+          {
+            "$ref": "#/components/schemas/CiteInline"
+          },
+          {
+            "$ref": "#/components/schemas/RefInline"
+          },
+          {
+            "$ref": "#/components/schemas/LinkInline"
+          },
+          {
+            "$ref": "#/components/schemas/FootnoteRefInline"
+          },
+          {
+            "$ref": "#/components/schemas/BreakInline"
+          }
+        ],
+        "description": "Inline content node"
+      },
+      "Arrays_": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/Inline"
         }
       },
-      "Document": {
+      "Author": {
         "type": "object",
-        "additionalProperties": true,
-        "description": "The canonical document tree (title, authors, abstract, body, appendices, bibliography, footnotes). Full node types are documented at /document-model.",
         "properties": {
+          "name": {
+            "type": "string"
+          },
+          "affiliations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "email": {
+            "type": "string"
+          }
+        },
+        "required": ["name"],
+        "additionalProperties": true,
+        "description": "Paper author as rendered in the paper"
+      },
+      "SectionBlock": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["section"]
+          },
+          "id": {
+            "type": "string"
+          },
+          "level": {
+            "type": "number",
+            "enum": [1, 2, 3, 4]
+          },
+          "number": {
+            "type": "string"
+          },
+          "title": {
+            "$ref": "#/components/schemas/Arrays_"
+          },
+          "children": {
+            "$ref": "#/components/schemas/Arrays_1"
+          }
+        },
+        "required": ["type", "id", "level", "title", "children"],
+        "additionalProperties": true,
+        "description": "Section (level 1-4) with its nested content"
+      },
+      "ParagraphBlock": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["paragraph"]
+          },
+          "id": {
+            "type": "string"
+          },
+          "content": {
+            "$ref": "#/components/schemas/Arrays_"
+          }
+        },
+        "required": ["type", "content"],
+        "additionalProperties": true,
+        "description": "Paragraph"
+      },
+      "EquationBlock": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["equation"]
+          },
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "latex": {
+            "type": "string"
+          }
+        },
+        "required": ["type", "id", "latex"],
+        "additionalProperties": true,
+        "description": "Display equation"
+      },
+      "Image": {
+        "type": "object",
+        "properties": {
+          "src": {
+            "type": "string",
+            "description": "Path relative to the version's asset root, e.g. `Figures/ModalNet-21.png`"
+          },
+          "alt": {
+            "type": "string"
+          }
+        },
+        "required": ["src"],
+        "additionalProperties": true,
+        "description": "An image inside a figure"
+      },
+      "FigureBlock": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["figure"]
+          },
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "caption": {
+            "$ref": "#/components/schemas/Arrays_"
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Image"
+            }
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Suspend_"
+            }
+          }
+        },
+        "required": ["type", "id", "caption", "images"],
+        "additionalProperties": true,
+        "description": "Figure; `children` holds subfigures"
+      },
+      "Cell": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "$ref": "#/components/schemas/Arrays_"
+          },
+          "header": {
+            "type": "boolean"
+          },
+          "colspan": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "rowspan": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": ["content", "header"],
+        "additionalProperties": true,
+        "description": "A table cell"
+      },
+      "TableBlock": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["table"]
+          },
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "caption": {
+            "$ref": "#/components/schemas/Arrays_"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/Cell"
+              }
+            }
+          }
+        },
+        "required": ["type", "id", "caption", "rows"],
+        "additionalProperties": true,
+        "description": "Table as rows of cells"
+      },
+      "ListBlock": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["list"]
+          },
+          "ordered": {
+            "type": "boolean"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Arrays_1"
+            }
+          }
+        },
+        "required": ["type", "ordered", "items"],
+        "additionalProperties": true,
+        "description": "Ordered or unordered list; each item is a list of blocks"
+      },
+      "TheoremBlock": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["theorem"]
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
           "title": {
             "type": "array",
             "items": {
-              "type": "object",
-              "additionalProperties": true
+              "$ref": "#/components/schemas/Inline"
             }
           },
-          "authors": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": true
-            }
-          },
-          "abstract": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": true
-            }
-          },
-          "body": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": true
-            }
-          },
-          "appendices": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": true
-            }
-          },
-          "bibliography": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Reference"
-            }
-          },
-          "footnotes": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": true
-            }
+          "children": {
+            "$ref": "#/components/schemas/Arrays_1"
           }
+        },
+        "required": ["type", "id", "kind", "children"],
+        "additionalProperties": true,
+        "description": "Theorem-like environment (theorem, lemma, proof, definition, ...)"
+      },
+      "CodeBlock": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["code"]
+          },
+          "language": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": ["type", "text"],
+        "additionalProperties": true,
+        "description": "Code listing or verbatim text"
+      },
+      "QuoteBlock": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["quote"]
+          },
+          "children": {
+            "$ref": "#/components/schemas/Arrays_1"
+          }
+        },
+        "required": ["type", "children"],
+        "additionalProperties": true,
+        "description": "Block quotation"
+      },
+      "RawBlock": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["raw"]
+          },
+          "markdown": {
+            "type": "string"
+          }
+        },
+        "required": ["type", "markdown"],
+        "additionalProperties": true,
+        "description": "Unrecognised element converted best-effort to markdown"
+      },
+      "Block": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/SectionBlock"
+          },
+          {
+            "$ref": "#/components/schemas/ParagraphBlock"
+          },
+          {
+            "$ref": "#/components/schemas/EquationBlock"
+          },
+          {
+            "$ref": "#/components/schemas/FigureBlock"
+          },
+          {
+            "$ref": "#/components/schemas/TableBlock"
+          },
+          {
+            "$ref": "#/components/schemas/ListBlock"
+          },
+          {
+            "$ref": "#/components/schemas/TheoremBlock"
+          },
+          {
+            "$ref": "#/components/schemas/CodeBlock"
+          },
+          {
+            "$ref": "#/components/schemas/QuoteBlock"
+          },
+          {
+            "$ref": "#/components/schemas/RawBlock"
+          }
+        ],
+        "description": "Block content node"
+      },
+      "Suspend_": {
+        "$ref": "#/components/schemas/Block"
+      },
+      "Arrays_1": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/Suspend_"
         }
       },
       "Reference": {
         "type": "object",
-        "required": ["id", "text", "content"],
         "properties": {
           "id": {
-            "type": "string",
-            "example": "bib.bib12"
+            "type": "string"
           },
           "number": {
             "type": "string"
           },
           "text": {
-            "type": "string"
+            "type": "string",
+            "description": "Plain text of the bibliography entry"
           },
           "content": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": true
-            }
+            "$ref": "#/components/schemas/Arrays_"
           },
           "arxivId": {
             "type": "string"
@@ -1073,55 +1747,90 @@
           "url": {
             "type": "string"
           }
-        }
+        },
+        "required": ["id", "text", "content"],
+        "additionalProperties": true,
+        "description": "Bibliography entry"
       },
-      "Inferred": {
+      "Footnote": {
         "type": "object",
-        "required": ["status"],
-        "description": "LLM-generated fields. `pending` until enrichment completes.",
         "properties": {
-          "status": {
-            "enum": ["pending", "ready", "failed"]
-          },
-          "queuedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "failedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "error": {
+          "id": {
             "type": "string"
           },
-          "model": {
+          "number": {
             "type": "string"
           },
-          "promptVersion": {
-            "type": "string"
-          },
-          "generatedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "fields": {
-            "$ref": "#/components/schemas/InferredFields"
+          "content": {
+            "$ref": "#/components/schemas/Arrays_1"
           }
-        }
+        },
+        "required": ["id", "content"],
+        "additionalProperties": true,
+        "description": "Footnote body"
+      },
+      "Document": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "$ref": "#/components/schemas/Arrays_"
+          },
+          "authors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Author"
+            }
+          },
+          "abstract": {
+            "$ref": "#/components/schemas/Arrays_1"
+          },
+          "body": {
+            "$ref": "#/components/schemas/Arrays_1"
+          },
+          "appendices": {
+            "$ref": "#/components/schemas/Arrays_1"
+          },
+          "bibliography": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Reference"
+            }
+          },
+          "footnotes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Footnote"
+            }
+          }
+        },
+        "required": [
+          "title",
+          "authors",
+          "abstract",
+          "body",
+          "appendices",
+          "bibliography",
+          "footnotes"
+        ],
+        "additionalProperties": true,
+        "description": "Document tree of one paper version"
       },
       "InferredFields": {
         "type": "object",
         "properties": {
           "tldr": {
-            "type": "string"
+            "type": "string",
+            "description": "One-sentence summary"
           },
           "contributions": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Main contributions claimed by the paper"
           },
           "paperType": {
+            "type": "string",
             "enum": ["method", "benchmark", "survey", "theory", "position", "dataset", "other"]
           },
           "entities": {
@@ -1157,7 +1866,9 @@
                   "type": "string"
                 }
               }
-            }
+            },
+            "required": ["tasks", "methods", "datasets", "metrics", "models"],
+            "additionalProperties": true
           },
           "results": {
             "type": "array",
@@ -1179,7 +1890,9 @@
                 "note": {
                   "type": "string"
                 }
-              }
+              },
+              "required": ["benchmark", "metric", "value"],
+              "additionalProperties": true
             }
           },
           "artifacts": {
@@ -1188,6 +1901,7 @@
               "type": "object",
               "properties": {
                 "kind": {
+                  "type": "string",
                   "enum": ["code", "data", "model", "project", "other"]
                 },
                 "url": {
@@ -1196,13 +1910,187 @@
                 "note": {
                   "type": "string"
                 }
-              }
+              },
+              "required": ["kind", "url"],
+              "additionalProperties": true
             }
           }
-        }
+        },
+        "required": ["tldr", "contributions", "paperType", "entities", "results", "artifacts"],
+        "additionalProperties": true,
+        "description": "Metadata inferred from the paper text by an LLM"
+      },
+      "Inferred": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": ["pending"]
+              },
+              "queuedAt": {
+                "type": "string"
+              }
+            },
+            "required": ["status", "queuedAt"],
+            "additionalProperties": true
+          },
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": ["failed"]
+              },
+              "error": {
+                "type": "string"
+              },
+              "failedAt": {
+                "type": "string"
+              }
+            },
+            "required": ["status", "error", "failedAt"],
+            "additionalProperties": true
+          },
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": ["ready"]
+              },
+              "models": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "model": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "`InferredFields` keys produced by this model"
+                    }
+                  },
+                  "required": ["model", "fields"],
+                  "additionalProperties": true
+                },
+                "description": "Which model produced which fields"
+              },
+              "promptVersion": {
+                "type": "string"
+              },
+              "generatedAt": {
+                "type": "string"
+              },
+              "fields": {
+                "$ref": "#/components/schemas/InferredFields"
+              }
+            },
+            "required": ["status", "models", "promptVersion", "generatedAt", "fields"],
+            "additionalProperties": true
+          }
+        ],
+        "description": "Enrichment state and, when ready, the inferred fields (`inferred.json` in R2)"
       },
       "PaperJson": {
         "type": "object",
+        "properties": {
+          "schema": {
+            "type": "number",
+            "enum": [1],
+            "description": "Major schema version"
+          },
+          "id": {
+            "$ref": "#/components/schemas/PaperId"
+          },
+          "version": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "latestVersion": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "idv": {
+            "$ref": "#/components/schemas/Idv"
+          },
+          "urls": {
+            "type": "object",
+            "properties": {
+              "arxiv": {
+                "type": "object",
+                "properties": {
+                  "abs": {
+                    "type": "string"
+                  },
+                  "pdf": {
+                    "type": "string"
+                  },
+                  "html": {
+                    "type": "string"
+                  }
+                },
+                "required": ["abs", "pdf", "html"],
+                "additionalProperties": true
+              },
+              "arxivv": {
+                "type": "object",
+                "properties": {
+                  "json": {
+                    "type": "string"
+                  },
+                  "md": {
+                    "type": "string"
+                  },
+                  "txt": {
+                    "type": "string"
+                  },
+                  "outline": {
+                    "type": "string"
+                  }
+                },
+                "required": ["json", "md", "txt", "outline"],
+                "additionalProperties": true
+              }
+            },
+            "required": ["arxiv", "arxivv"],
+            "additionalProperties": true
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/PaperMetadata"
+          },
+          "build": {
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": "string"
+              },
+              "builder": {
+                "type": "string"
+              },
+              "builtAt": {
+                "type": "string"
+              },
+              "quality": {
+                "$ref": "#/components/schemas/Quality"
+              }
+            },
+            "required": ["source", "builder", "builtAt", "quality"],
+            "additionalProperties": true
+          },
+          "tokens": {
+            "$ref": "#/components/schemas/Tokens"
+          },
+          "content": {
+            "$ref": "#/components/schemas/Document"
+          },
+          "inferred": {
+            "$ref": "#/components/schemas/Inferred"
+          }
+        },
         "required": [
           "schema",
           "id",
@@ -1216,125 +2104,19 @@
           "content",
           "inferred"
         ],
-        "properties": {
-          "schema": {
-            "const": 1
-          },
-          "id": {
-            "type": "string",
-            "example": "1706.03762"
-          },
-          "version": {
-            "type": "integer",
-            "example": 7
-          },
-          "latestVersion": {
-            "type": "integer",
-            "example": 7
-          },
-          "idv": {
-            "type": "string",
-            "example": "1706.03762v7"
-          },
-          "urls": {
-            "type": "object",
-            "additionalProperties": true
-          },
-          "metadata": {
-            "type": "object",
-            "properties": {
-              "title": {
-                "type": "string"
-              },
-              "authors": {
-                "type": "string"
-              },
-              "abstract": {
-                "type": "string"
-              },
-              "categories": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "primaryCategory": {
-                "type": "string"
-              },
-              "license": {
-                "type": "string"
-              },
-              "doi": {
-                "type": "string"
-              },
-              "journalRef": {
-                "type": "string"
-              },
-              "comments": {
-                "type": "string"
-              },
-              "reportNo": {
-                "type": "string"
-              },
-              "versions": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "version": {
-                      "type": "integer"
-                    },
-                    "submittedAt": {
-                      "type": "string"
-                    },
-                    "sourceType": {
-                      "type": "string"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "build": {
-            "type": "object",
-            "properties": {
-              "source": {
-                "type": "string",
-                "example": "arxiv-html"
-              },
-              "builder": {
-                "type": "string"
-              },
-              "builtAt": {
-                "type": "string",
-                "format": "date-time"
-              },
-              "quality": {
-                "$ref": "#/components/schemas/Quality"
-              }
-            }
-          },
-          "tokens": {
-            "$ref": "#/components/schemas/Tokens"
-          },
-          "content": {
-            "$ref": "#/components/schemas/Document"
-          },
-          "inferred": {
-            "$ref": "#/components/schemas/Inferred"
-          }
-        }
+        "additionalProperties": true,
+        "description": "Full paper: `/{idv}.json`"
       },
       "OutlineSection": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
-            "example": "S3.SS2"
+            "description": "LaTeXML id, e.g. `S3.SS2`"
           },
           "alias": {
             "type": "string",
-            "example": "S3.2"
+            "description": "Short alias, e.g. `S3.2`"
           },
           "number": {
             "type": "string"
@@ -1343,7 +2125,10 @@
             "type": "string"
           },
           "tokens": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Approximate tokens of the section markdown"
           },
           "children": {
             "type": "array",
@@ -1351,22 +2136,44 @@
               "$ref": "#/components/schemas/OutlineSection"
             }
           }
-        }
+        },
+        "required": ["id", "alias", "title", "tokens", "children"],
+        "additionalProperties": true,
+        "description": "Section entry in an outline"
+      },
+      "OutlineFloat": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "caption": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "caption"],
+        "additionalProperties": true,
+        "description": "Figure or table entry in an outline"
       },
       "Outline": {
         "type": "object",
         "properties": {
           "schema": {
-            "const": 1
+            "type": "number",
+            "enum": [1],
+            "description": "Major schema version"
           },
           "id": {
-            "type": "string"
+            "$ref": "#/components/schemas/PaperId"
           },
           "version": {
-            "type": "integer"
+            "$ref": "#/components/schemas/Version"
           },
           "idv": {
-            "type": "string"
+            "$ref": "#/components/schemas/Idv"
           },
           "title": {
             "type": "string"
@@ -1387,7 +2194,8 @@
             "type": "object",
             "properties": {
               "status": {
-                "enum": ["pending", "ready", "failed"]
+                "type": "string",
+                "enum": ["pending", "failed", "ready"]
               },
               "tldr": {
                 "type": "string"
@@ -1401,7 +2209,9 @@
               "paperType": {
                 "type": "string"
               }
-            }
+            },
+            "required": ["status"],
+            "additionalProperties": true
           },
           "tokens": {
             "$ref": "#/components/schemas/Tokens"
@@ -1418,48 +2228,77 @@
           "figures": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/CaptionEntry"
+              "$ref": "#/components/schemas/OutlineFloat"
             }
           },
           "tables": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/CaptionEntry"
+              "$ref": "#/components/schemas/OutlineFloat"
             }
           },
           "equations": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "references": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           }
-        }
+        },
+        "required": [
+          "schema",
+          "id",
+          "version",
+          "idv",
+          "title",
+          "authors",
+          "primaryCategory",
+          "submittedAt",
+          "inferred",
+          "tokens",
+          "abstract",
+          "sections",
+          "figures",
+          "tables",
+          "equations",
+          "references"
+        ],
+        "additionalProperties": true,
+        "description": "Paper overview: `/{idv}/outline.json`"
       },
-      "CaptionEntry": {
+      "ReferencesJson": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string"
+          "schema": {
+            "type": "number",
+            "enum": [1],
+            "description": "Major schema version"
           },
-          "number": {
-            "type": "string"
+          "idv": {
+            "$ref": "#/components/schemas/Idv"
           },
-          "caption": {
-            "type": "string"
+          "references": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Reference"
+            }
           }
-        }
+        },
+        "required": ["schema", "idv", "references"],
+        "additionalProperties": true,
+        "description": "Bibliography: `/{idv}/references.json`"
       },
       "FigureJson": {
         "type": "object",
-        "required": ["id", "caption", "images", "referencedBy"],
         "properties": {
           "id": {
-            "type": "string",
-            "example": "S3.F1"
+            "type": "string"
           },
           "number": {
-            "type": "string",
-            "example": "1"
+            "type": "string"
           },
           "caption": {
             "type": "string"
@@ -1475,6 +2314,41 @@
                 "alt": {
                   "type": "string"
                 }
+              },
+              "required": ["url"],
+              "additionalProperties": true
+            }
+          },
+          "referencedBy": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Ids of paragraphs that reference this node"
+          }
+        },
+        "required": ["id", "caption", "images", "referencedBy"],
+        "additionalProperties": true,
+        "description": "Figure: `/{idv}/figures/{anchor}.json`"
+      },
+      "TableJson": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "caption": {
+            "type": "string"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/Cell"
               }
             }
           },
@@ -1482,40 +2356,24 @@
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Ids of paragraphs that reference this node"
           }
-        }
-      },
-      "TableJson": {
-        "type": "object",
+        },
+        "required": ["id", "caption", "rows", "referencedBy"],
         "additionalProperties": true,
-        "description": "A table node: id, number, caption and rows."
-      },
-      "ReferencesJson": {
-        "type": "object",
-        "properties": {
-          "schema": {
-            "const": 1
-          },
-          "idv": {
-            "type": "string"
-          },
-          "references": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Reference"
-            }
-          }
-        }
+        "description": "Table with its cells"
       },
       "FiguresJson": {
         "type": "object",
         "properties": {
           "schema": {
-            "const": 1
+            "type": "number",
+            "enum": [1],
+            "description": "Major schema version"
           },
           "idv": {
-            "type": "string"
+            "$ref": "#/components/schemas/Idv"
           },
           "figures": {
             "type": "array",
@@ -1529,31 +2387,44 @@
               "$ref": "#/components/schemas/TableJson"
             }
           }
-        }
+        },
+        "required": ["schema", "idv", "figures", "tables"],
+        "additionalProperties": true,
+        "description": "Figures and tables: `/{idv}/figures.json`"
+      },
+      "ErrorCode": {
+        "type": "string",
+        "enum": ["not-found", "invalid-id", "no-html", "upstream", "build-failed", "rate-limited"],
+        "description": "Machine-readable error code"
       },
       "Problem": {
         "type": "object",
-        "description": "RFC 9457 Problem Details.",
-        "required": ["type", "title", "status"],
         "properties": {
           "type": {
             "type": "string",
-            "format": "uri",
-            "example": "https://arxivv.org/errors/not-found"
+            "description": "`https://arxivv.org/errors/{code}`"
           },
           "title": {
             "type": "string"
           },
           "status": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "detail": {
             "type": "string"
           },
           "instance": {
             "type": "string"
+          },
+          "code": {
+            "$ref": "#/components/schemas/ErrorCode"
           }
-        }
+        },
+        "required": ["type", "title", "status", "code"],
+        "additionalProperties": true,
+        "description": "RFC 9457 problem details"
       }
     }
   }

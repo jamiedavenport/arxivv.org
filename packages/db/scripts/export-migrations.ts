@@ -9,6 +9,5 @@ const to = join(root, "migrations");
 
 await rm(to, { recursive: true, force: true });
 await mkdir(to, { recursive: true });
-for (const name of (await readdir(from)).filter((f) => f.endsWith(".sql")).sort()) {
-  await copyFile(join(from, name), join(to, name));
-}
+const names = (await readdir(from)).filter((f) => f.endsWith(".sql"));
+await Promise.all(names.map((name) => copyFile(join(from, name), join(to, name))));
