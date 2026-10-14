@@ -38,9 +38,28 @@ journal ref, DOI, licence, versions. CC0.
 Same paths, parameters and responses as arXiv on every host:
 `arxivv.org`, `export.arxivv.org`, `oaipmh.arxivv.org`, `rss.arxivv.org`.
 
+### Document model
+
+Every paper is parsed into one canonical document tree: sections, paragraphs,
+equations (LaTeX), figures, tables, citations, footnotes. Every node has a
+stable anchor (`S3.2`, `E5`, `F2`, `bib.12`), based on LaTeXML's IDs.
+
+Markdown, JSON, plain text, sections, references, figures, token counts and
+RAG chunks are all renderings of this tree.
+
+| Source                         | Role                                          |
+| ------------------------------ | --------------------------------------------- |
+| arXiv's LaTeXML HTML           | Primary                                       |
+| Our own LaTeXML on TeX source  | Fallback when arXiv's HTML fails or scores low |
+| PDF converter                  | Last resort, papers without TeX (later)       |
+
+Per paper version we store the raw inputs, the tree and the inferred metadata
+separately, so each can be rebuilt without the others.
+
 ### Our formats
 
-Rule: `/<paper>.<format>`, with `md`, `json` or `txt`.
+Rule: `/<paper>.<format>`, with `md`, `json` or `txt`. Parts of a paper live
+under `/<paper>/`, addressed by anchor or slug.
 
 | Resource         | URL                                      |
 | ---------------- | ---------------------------------------- |
@@ -48,9 +67,12 @@ Rule: `/<paper>.<format>`, with `md`, `json` or `txt`.
 | JSON             | `arxivv.org/1706.03762.json`             |
 | Plain text       | `arxivv.org/1706.03762.txt`              |
 | Version          | `arxivv.org/1706.03762v7.md`             |
-| Section          | `arxivv.org/1706.03762/introduction.md`  |
+| Overview         | `arxivv.org/1706.03762/outline.json`     |
+| Section          | `arxivv.org/1706.03762/sections/S3.2.md` |
+| Section by slug  | `arxivv.org/1706.03762/sections/introduction.md` |
 | References       | `arxivv.org/1706.03762/references.json`  |
 | Figures & tables | `arxivv.org/1706.03762/figures.json`     |
+| Figure           | `arxivv.org/1706.03762/figures/F2.json`  |
 | Version diff     | `arxivv.org/1706.03762/v1..v7.diff`      |
 | Listings         | `arxivv.org/list/cs.AI/new.json`         |
 | Search           | `arxivv.org/search.json?q=attention`     |
@@ -63,9 +85,10 @@ Rule: `/<paper>.<format>`, with `md`, `json` or `txt`.
 
 **Markdown**
 
-- Every paper: htomd on HTML, falling back to TeX, then PDF.
+- Every paper, rendered from the document tree.
 - Math as LaTeX, tables as Markdown, figures as captions with image links.
-- Section-level fetching and token counts, to fit context windows.
+- Section-level fetching and per-node token counts, to fit context windows.
+- Stable anchors for grounded citations: every quote links to its source node.
 
 **Extracted metadata**
 
@@ -95,10 +118,18 @@ plus results give us leaderboards that are hard to replicate.
 | Limitations         | Stated and inferred weaknesses                           | Critical reading, review         | Later |
 | Topics              | Fine-grained taxonomy beyond arXiv categories            | Discovery, routing               | Later |
 | Prerequisites       | Concepts and papers to read first                        | Learning paths, explanations     | Later |
+| Figure descriptions | What each figure shows: axes, trends, takeaway           | Figures for text-only models     | Later |
 
 **Access**
 
-- MCP server: search, fetch, read sections, follow references.
+- MCP server built on the document tree: `outline`, `read`, `cite`,
+  `references`, `figure`, `equation`, `search_paper`.
+- Overview in one call: `outline` returns title, TL;DR, contributions, section
+  tree with anchors and token counts, and figure and table list. Agents then
+  fetch only the sections and figures they need (~3K tokens vs ~15K for the
+  full paper).
+- Figures for every model: images mirrored to R2 for vision models; captions
+  and descriptions for text-only models.
 - Keyword and semantic search over full text.
 - JSON feeds with webhooks for new papers.
 - Bulk JSONL / Parquet dumps with daily deltas.
@@ -114,9 +145,11 @@ A TypeScript monorepo on Cloudflare. Decisions and rationale:
 | Edge      | Workers: drop-in routes, `/<paper>.<format>`, MCP        |
 | Storage   | R2: paper artifacts and arXiv mirror                     |
 | Database  | Postgres via Hyperdrive                                  |
-| Pipeline  | Queues + Workers; Containers later for TeX/PDF fallbacks |
+| Pipeline  | Queues + Workers; Containers for our own LaTeXML         |
 | Inference | Claude Haiku 4.5, Sonnet 5.5                             |
 | Logic     | Effect                                                   |
+| HTTP      | Hono                                                     |
+| ORM       | Drizzle                                                  |
 | Infra     | Alchemy                                                  |
 | Telemetry | Axiom                                                    |
 | Tooling   | Bun, Turborepo, Mise, Oxlint, Oxfmt, tsgo, Vitest        |

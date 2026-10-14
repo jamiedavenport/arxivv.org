@@ -11,10 +11,32 @@ adding a new entry that supersedes it.
 | 4   | 2026-10-14 | Postgres via Hyperdrive      | Accepted |
 | 5   | 2026-10-14 | TypeScript first             | Accepted |
 | 6   | 2026-10-14 | One pipeline, many triggers  | Accepted |
-| 7   | 2026-10-14 | On-demand prototype          | Accepted |
+| 7   | 2026-10-14 | On-demand prototype          | Superseded by 22 |
 | 8   | 2026-10-14 | Claude for inferred metadata | Accepted |
 | 9   | 2026-10-14 | Monorepo toolchain           | Accepted |
 | 10  | 2026-10-14 | Effect + Alchemy + Axiom     | Accepted |
+| 11  | 2026-10-14 | Hono + Drizzle               | Accepted |
+| 12  | 2026-10-14 | Anthropic SDK, no AI framework | Accepted |
+| 13  | 2026-10-14 | Stateless MCP server         | Accepted |
+| 14  | 2026-10-14 | Document tree as canonical format | Accepted |
+| 15  | 2026-10-14 | Overview in one call         | Accepted |
+| 16  | 2026-10-14 | Figures for every model      | Accepted |
+| 17  | 2026-10-14 | Effect v4                    | Accepted |
+| 18  | 2026-10-14 | Neon Postgres                | Accepted |
+| 19  | 2026-10-14 | Docs site via Blume          | Accepted |
+| 20  | 2026-10-14 | Tree sources and converters  | Accepted |
+| 21  | 2026-10-14 | Storage layers               | Accepted |
+| 22  | 2026-10-14 | Production, on-demand        | Accepted |
+| 23  | 2026-10-14 | JSON compatibility           | Accepted |
+| 24  | 2026-10-14 | Version semantics            | Accepted |
+| 25  | 2026-10-14 | Open access, ready to limit  | Accepted |
+| 26  | 2026-10-14 | First-request behaviour      | Accepted |
+| 27  | 2026-10-14 | Quality score                | Accepted |
+| 28  | 2026-10-14 | API contract                 | Accepted |
+| 29  | 2026-10-14 | Environments and CI/CD       | Accepted |
+| 30  | 2026-10-14 | Testing                      | Accepted |
+| 31  | 2026-10-14 | Service targets and alerting | Accepted |
+| 32  | 2026-10-14 | Monorepo layout              | Accepted |
 
 ## 1. Drop-in API + own formats
 
@@ -32,8 +54,9 @@ Host everything on Cloudflare: Workers, R2, Queues, Hyperdrive, Containers.
 
 ## 3. R2 as artifact store
 
-- Per-paper artifacts live in R2, keyed by ID and version (`1706.03762v7.md`).
-- `/<paper>.<format>` is a single R2 read, no database.
+- Per-paper artifacts live in R2, keyed by ID and version. Layout in decision 21.
+- `/<paper>.<format>` is a single R2 read of the tree, rendered at the edge and
+  cached. No database.
 - Mirror arXiv PDF, source and HTML into R2 instead of proxying arXiv.
 
 **Why:** keeps the edge I/O-bound. Proxying would inherit arXiv's rate limits,
@@ -47,7 +70,7 @@ Postgres holds the metadata index, entities, search and leaderboards. Not D1.
 papers), but inferred fields will not without sharding. Postgres also gives
 full-text search and pgvector.
 
-**Open:** provider (Neon or PlanetScale).
+**Provider:** Neon (decision 18).
 
 ## 5. TypeScript first
 
@@ -65,12 +88,13 @@ tooling needs native binaries that Workers cannot run.
 - Triggers: on-demand cache misses, daily OAI-PMH intake, S3 backfill. All
   enqueue the same job.
 - Markdown returns immediately; enrichment runs async (`pending` in JSON).
-- Converter is swappable behind the job. htomd (TypeScript port) first;
-  benchmark the Rust port before backfill.
+- Source and converter are swappable behind the job. See decision 20.
 
 **Why:** scaling to full coverage means adding triggers, not rewriting.
 
 ## 7. On-demand prototype
+
+**Superseded by decision 22.**
 
 - No pre-processing. Papers convert and enrich on first request, then cache.
 - HTML is the only source. Broken HTML gets a low quality score.
@@ -118,3 +142,291 @@ Schema drives validation, types, JSON Schema, API docs and MCP tools.
 Containers and Postgres provider support; Wrangler as fallback). Effect has a
 learning curve. Effect 4 is in release candidate; Alchemy and Effect versions
 must align.
+
+## 11. Hono + Drizzle
+
+- Hono for HTTP routing on Workers: drop-in arXiv routes and `/<paper>.<format>`.
+  Effect runs inside handlers.
+- Validation and OpenAPI via Standard Schema, so Effect Schema stays the single
+  source of truth.
+- Drizzle for the Postgres schema, `drizzle-kit` migrations and queries,
+  wrapped in an Effect service.
+
+**Why:** Hono is the most mature Workers router with a large middleware
+ecosystem. Drizzle is TypeScript-native and documented with Hyperdrive.
+
+**Risks:** confirm the Drizzle Postgres driver (`postgres.js` or `pg`) through
+Hyperdrive. Drizzle's Effect integration targets Effect 3; wrap it ourselves if
+needed on Effect 4.
+
+## 12. Anthropic SDK, no AI framework
+
+- Call Claude through the Anthropic TypeScript SDK, wrapped in an Effect service.
+- No Mastra, Vercel AI SDK or Effect AI for now.
+
+**Why:** our LLM work is bulk structured extraction, not agents. The pipeline
+depends on Message Batches (50% cost), prompt caching (one paper, many field
+extractions), structured outputs and token counting.
+
+**Revisit:** Vercel AI SDK if we build a user-facing chat feature.
+
+## 13. Stateless MCP server
+
+- Official MCP TypeScript SDK, mounted on Hono, stateless.
+- Tools are read-only operations on the document tree (decision 14).
+
+**Why:** no per-session state needed for read-only lookups.
+
+**Revisit:** Cloudflare Agents SDK (`McpAgent`) if we need OAuth or per-user sessions.
+
+## 14. Document tree as canonical format
+
+- Each paper version is parsed into one document tree: sections, paragraphs,
+  equations, figures, tables, citations, footnotes.
+- Every node has a stable anchor (`S3.2`, `E5`, `F2`, `bib.12`), matching
+  arXiv's LaTeXML IDs where possible.
+- `.md`, `.txt`, `.json`, sections, references, figures, token counts and RAG
+  chunks are renderings of the tree.
+- Built from LaTeXML output by our tree builder. Sources and converters in
+  decision 20.
+- Sections are addressed under `/<paper>/sections/` by anchor or slug, avoiding
+  collisions with `references.json`, `figures.json` and `outline.json`.
+- Tree schema defined once in Effect Schema; JSON format, API docs and MCP tools
+  derive from it.
+
+**Why:** makes section fetching, grounded citations and MCP tools precise.
+Parsing Markdown after the fact would lose structure LaTeXML already provides.
+
+## 15. Overview in one call
+
+- `outline` (MCP) and `/<paper>/outline.json` return everything an agent needs
+  to plan: title, TL;DR, contributions, paper type, section tree with anchors
+  and token counts, figure and table list.
+- Inferred fields show as `pending` until enrichment completes.
+
+**Why:** the core agent flow is overview, then targeted reads. One round trip
+for step 1 keeps it fast and cheap (~3K tokens for a typical question vs ~15K
+for the full paper).
+
+## 16. Figures for every model
+
+- Figure images mirrored to R2 and served under `/<paper>/figures/`.
+- Each figure node carries caption, image URL and the anchors that reference it.
+- Inferred figure descriptions (what it shows, axes, trends, takeaway) for
+  text-only models. Phase: later.
+- Tables need no description; they are already structured in the tree.
+
+**Why:** captions alone are often too thin for a model that cannot see the image.
+
+## 17. Effect v4
+
+Use Effect v4 across the monorepo.
+
+**Why:** Alchemy v2 requires it (`effect ^4.0.0` as of `alchemy@2.0.0-beta.83`).
+HttpApi, SQL and platform modules are aligned on v4.
+
+**Risks:** Alchemy v2 is still in beta. Drizzle's Effect integration may lag v4
+(decision 11).
+
+## 18. Neon Postgres
+
+Neon is the Postgres provider, connected through Hyperdrive.
+
+**Why:** per-branch databases for previews, free tier, documented Hyperdrive setup.
+
+## 19. Docs site via Blume
+
+Public docs site (API, formats, MCP tools) built with Blume.
+
+**Why:** chosen by product. OpenAPI from Hono and the document tree schema feed
+the reference pages.
+
+## 20. Tree sources and converters
+
+- The tree builder targets LaTeXML's document model, not arXiv's specific HTML.
+- Sources, in order:
+  1. arXiv's LaTeXML HTML (`/html/{id}v{n}`).
+  2. Our own LaTeXML run on the TeX source (`/src/{id}v{n}`) in Containers:
+     newer version, extra bindings, longer timeouts. Same tree builder.
+  3. PDF converter, only for papers without TeX source. Phase: later.
+- Paper-level metadata from OAI-PMH `arXivRaw`.
+- Source files also supply `.bib` / `.bbl` for reference resolution and original
+  figures.
+- Anchors are LaTeXML IDs (`S3.SS2.p3`, `S3.E1`, `bib.bib12`); short aliases
+  (`S3.2`) map onto them. Math uses the LaTeX in `alttext`.
+- Markdown, text and sections are rendered by our own tree renderer.
+- htomd is a fallback inside the tree builder for unrecognised elements, and a
+  regression baseline. It is not the main path.
+- Benchmark our LaTeXML against arXiv's HTML on ~1,000 papers (errors,
+  consistency, speed) before backfill. If ours wins, re-process everything with it.
+
+**Why:** LaTeXML already expands macros, resolves references and numbering, and
+assigns hierarchical IDs. Parsing raw TeX ourselves would mean reimplementing a
+TeX engine. Targeting the LaTeXML model keeps one parser for every source.
+
+**Risks:** LaTeXML is slow (seconds to minutes per paper) and needs Perl plus
+TeX Live (several GB), which may strain Containers image limits.
+
+## 21. Storage layers
+
+Per paper version in R2, under `papers/{id}/v{n}/`:
+
+| Layer      | Key              | Contents                                                   | Rebuilt when            |
+| ---------- | ---------------- | ---------------------------------------------------------- | ----------------------- |
+| Raw        | `raw/…`          | arXiv HTML and assets, source tarball, PDF, metadata       | Never (arXiv versions are immutable) |
+| Tree       | `tree.json`      | Canonical tree + schema version, builder version, source, quality | Builder or source changes |
+| Inferred   | `inferred.json`  | LLM fields + model and prompt version                      | Model or prompts change |
+
+- Renderings (`.md`, `.txt`, sections, outline) are rendered at the edge from the
+  tree and held in Cloudflare's cache. Only bulk dumps are pre-rendered.
+- Public `.json` = tree + inferred metadata.
+- Postgres is an index with pointers into R2.
+
+**Why:** rebuild any layer without touching arXiv or re-paying for the others.
+Reprocessing is "rebuild everything below version X". Renderer changes never
+need reprocessing.
+
+## 22. Production, on-demand
+
+Supersedes decision 7. Production-grade from day one; coverage is still
+on-demand.
+
+- No throwaway demo path. Core decisions (schema, storage, versioning,
+  observability, access) are built properly now.
+- v1 sources: arXiv HTML plus our own LaTeXML fallback (decision 20). PDF later.
+- First request builds the tree synchronously from arXiv HTML and returns it.
+  If quality is low, the LaTeXML fallback runs async and the tree is upgraded
+  when it finishes.
+- One build per paper version at a time: concurrent requests are coalesced.
+- All arXiv fetches go through one global rate limiter with an identifying
+  User-Agent. Raw inputs are stored permanently (decision 21), so each version is
+  fetched once.
+- Later: daily intake, backfill, search, leaderboards, PDF converter.
+
+**Why:** the on-demand scope is small; the decisions underneath it are the
+expensive ones to change later.
+
+## 23. JSON compatibility
+
+- The public JSON (metadata + content tree) carries a major `schema` version.
+- Within a major version, changes are additive only: new fields, new node types.
+  Clients must ignore what they do not recognise.
+- Renames, removals and structural changes ship as a new major version, served
+  alongside the previous one for a published deprecation period.
+- The MCP tools and OpenAPI docs follow the same version.
+
+**Why:** developers and agents code against field names and structure. Additive
+changes keep them working; explicit majors make breaking changes visible.
+
+## 24. Version semantics
+
+- Unversioned URLs (`/1706.03762.md`) serve the latest version, like arXiv.
+- Responses state the version and link to the permanent versioned URL
+  (`/1706.03762v7.md`).
+- Versioned URLs are immutable and cached indefinitely. Unversioned URLs are
+  purged when a new version appears.
+- Latest-version pointers come from a daily OAI-PMH metadata harvest (metadata
+  only, no conversion), stored in Postgres. This runs from day one, even though
+  content stays on-demand.
+
+**Why:** matches arXiv's behaviour, while giving agents a stable citation URL.
+The metadata harvest is cheap and avoids checking arXiv on every request.
+
+## 25. Open access, ready to limit
+
+- Launch fully open: no sign-up, no API keys.
+- Built so limits can be switched on within hours, without a redesign:
+  - Rate limiting middleware on every route from day one, with generous per-IP
+    limits set by config, not code.
+  - Auth middleware in place but permissive, so API keys can be required by
+    flipping config.
+  - Cloudflare bot protection and WAF rules in front of the Workers.
+  - Usage logged per IP and User-Agent in Axiom, so heavy users are visible
+    before limits are needed.
+- LLM enrichment has its own global daily budget and queue rate, independent of
+  request traffic. Anonymous traffic can never run up an unbounded Claude bill.
+
+**Why:** zero friction at launch, with the controls already built for when
+traffic or cost demands them.
+
+## 26. First-request behaviour
+
+- Default: build the tree from arXiv HTML and return content in the same request
+  (~1–3 s). Inferred fields are `pending`, with a `Retry-After` hint.
+- Opt in to waiting: `Prefer: wait=N` or `?wait=N`, capped at 60 s. Returns
+  whatever is ready by then.
+- Opt in to async: `Prefer: respond-async` or `?async`. Returns `202 Accepted`
+  with a `Location` to poll.
+- Responses confirm the choice with `Preference-Applied`.
+- MCP tools take an equivalent `wait` argument.
+- On-demand enrichment uses the standard Claude API; the Batch API is reserved
+  for intake and backfill.
+
+**Why:** content is always fast; AI fields take ~5–40 s. `Prefer` (RFC 7240) is
+the standard way to let clients choose, and query parameters cover agents that
+can only fetch plain URLs.
+
+## 27. Quality score
+
+- Score from 0 to 1 per tree, from: LaTeXML error count (`ltx_ERROR`), missing or
+  empty sections, math without LaTeX, unresolved citations, figures without images.
+- Below 0.8 triggers our own LaTeXML fallback (decision 20).
+- Exposed in the JSON (`quality`) and the `X-Arxivv-Quality` header.
+
+**Why:** pipelines and agents can filter or fall back; we know which papers to improve.
+
+## 28. API contract
+
+- Errors use Problem Details (RFC 9457) with stable error codes.
+- Our responses carry `X-Arxivv-Schema`, `X-Arxivv-Version`, `X-Arxivv-Quality`
+  and `X-Arxivv-Source` headers.
+- Drop-in routes return arXiv's responses unchanged (decision 1).
+
+**Why:** standard, machine-readable errors; metadata visible without parsing the body.
+
+## 29. Environments and CI/CD
+
+- Three Alchemy stages: dev, staging, production.
+- Every pull request gets a preview deploy with its own Neon branch.
+- GitHub Actions: Oxlint, Oxfmt check, tsgo, Vitest.
+- Merge to `main` deploys staging; a tagged release deploys production.
+- Secrets managed through Alchemy. Rollback by redeploying the previous version.
+
+**Why:** safe, reviewable changes with production-like previews.
+
+## 30. Testing
+
+- Unit tests with Vitest in the Workers runtime (decision 9).
+- Golden corpus of ~200 papers across fields, eras and known LaTeXML failures.
+  Tree output is snapshot-compared on every pipeline change.
+- Eval set for inferred fields, run before any model or prompt change.
+
+**Why:** the tree builder and prompts are where silent regressions happen.
+
+## 31. Service targets and alerting
+
+- Targets: 99.9% availability; cached responses under 200 ms (p95); first-request
+  content under 5 s (p95).
+- Axiom dashboards: latency, errors, cache hit rate, arXiv fetch rate, fallback
+  rate, Claude spend, queue depth.
+- Alerts: target breaches, Claude budget at 80%, arXiv rate-limit responses.
+
+**Why:** visibility into the three things that can hurt us: speed, cost, and arXiv.
+
+## 32. Monorepo layout
+
+| Path                 | Contents                                         |
+| -------------------- | ------------------------------------------------ |
+| `apps/edge`          | Hono Worker: drop-in routes and our formats      |
+| `apps/mcp`           | MCP server                                       |
+| `apps/pipeline`      | Queue consumers: build, fallback, enrich         |
+| `apps/docs`          | Docs site (Blume)                                |
+| `containers/latexml` | Our own LaTeXML runner                           |
+| `packages/schema`    | Effect Schema: tree, metadata, API types         |
+| `packages/tree`      | Tree builder and renderers                       |
+| `packages/db`        | Drizzle schema, migrations, queries              |
+| `packages/arxiv`     | Rate-limited arXiv client                        |
+| `packages/infra`     | Alchemy resources and stages                     |
+
+**Why:** MCP deploys independently and can move to Agents SDK later. One tree
+package means Markdown renders identically in edge, pipeline and MCP.
