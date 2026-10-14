@@ -1,0 +1,122 @@
+# arXivv
+
+The missing data layer for arXiv, built for AI and LLMs.
+
+- **Drop-in:** swap `arxiv.org` for `arxivv.org` in any URL or client. Everything keeps working.
+- **Our formats:** add an extension to a paper ID: `arxivv.org/1706.03762.md`.
+
+## arXiv today
+
+| Format      | URL                                                     | Notes                                      |
+| ----------- | ------------------------------------------------------- | ------------------------------------------ |
+| Abstract    | `arxiv.org/abs/1706.03762`                              | HTML landing page                          |
+| PDF         | `arxiv.org/pdf/1706.03762`                              | Every paper                                |
+| HTML        | `arxiv.org/html/1706.03762`                             | LaTeXML; ~97% render, ~75% cleanly         |
+| Source      | `arxiv.org/src/1706.03762`                              | Gzipped TeX (alias `/e-print/`)            |
+| BibTeX      | `arxiv.org/bibtex/1706.03762`                           | Plain text                                 |
+| Listings    | `arxiv.org/list/cs.AI/new`                              | Also `/recent`, `/pastweek`, `/2024-01`    |
+| Search      | `arxiv.org/search/?query=attention&searchtype=all`      | HTML                                       |
+| Query API   | `export.arxiv.org/api/query?id_list=1706.03762`         | Atom XML                                   |
+| OAI-PMH     | `oaipmh.arxiv.org/oai`                                  | Bulk metadata XML                          |
+| RSS / Atom  | `rss.arxiv.org/rss/cs.AI`, `rss.arxiv.org/atom/cs.AI`   | Daily new papers                           |
+| Bulk        | `s3://arxiv/pdf/`, `s3://arxiv/src/`                    | Requester pays                             |
+| DOI         | `doi.org/10.48550/arXiv.1706.03762`                     | Redirects to abstract                      |
+
+Paper URLs accept versions (`1706.03762v7`) and old-style IDs (`hep-th/9901001`).
+PostScript (`/ps/`) is gone; DVI (`/dvi/`) is rare.
+
+**Metadata:** title, authors (name strings), abstract, categories, comments,
+journal ref, DOI, licence, versions. CC0.
+
+**Gaps:** no Markdown, no JSON, no section or reference access, broken HTML for
+~25% of papers, no agent interface, tight rate limits.
+
+## arXivv
+
+### Drop-in
+
+Same paths, parameters and responses as arXiv on every host:
+`arxivv.org`, `export.arxivv.org`, `oaipmh.arxivv.org`, `rss.arxivv.org`.
+
+### Our formats
+
+Rule: `/<paper>.<format>`, with `md`, `json` or `txt`.
+
+| Resource         | URL                                      |
+| ---------------- | ---------------------------------------- |
+| Markdown         | `arxivv.org/1706.03762.md`               |
+| JSON             | `arxivv.org/1706.03762.json`             |
+| Plain text       | `arxivv.org/1706.03762.txt`              |
+| Version          | `arxivv.org/1706.03762v7.md`             |
+| Section          | `arxivv.org/1706.03762/introduction.md`  |
+| References       | `arxivv.org/1706.03762/references.json`  |
+| Figures & tables | `arxivv.org/1706.03762/figures.json`     |
+| Version diff     | `arxivv.org/1706.03762/v1..v7.diff`      |
+| Listings         | `arxivv.org/list/cs.AI/new.json`         |
+| Search           | `arxivv.org/search.json?q=attention`     |
+| Feeds            | `arxivv.org/feed/cs.AI.json`             |
+| MCP server       | `arxivv.org/mcp`                         |
+| llms.txt         | `arxivv.org/llms.txt`                    |
+| Bulk dumps       | `arxivv.org/bulk`                        |
+
+## Features
+
+**Markdown**
+
+- Every paper: htomd on HTML, falling back to TeX, then PDF.
+- Math as LaTeX, tables as Markdown, figures as captions with image links.
+- Section-level fetching and token counts, to fit context windows.
+
+**Extracted metadata**
+
+- Parsed authors with ORCID and affiliations.
+- References resolved to arXiv IDs and DOIs.
+- Figures, tables, section outline, version history.
+- Conversion quality score per paper.
+
+**Inferred metadata (LLM)**
+
+Generated per paper and labelled as inferred, with model and version.
+
+v1 ships the fields with the most value to agents at the lowest cost. Entities
+plus results give us leaderboards that are hard to replicate.
+
+| Field               | Example                                                  | Use                              | Phase |
+| ------------------- | -------------------------------------------------------- | -------------------------------- | ----- |
+| TL;DR               | One-sentence summary                                     | Triage, previews, cheap context  | v1    |
+| Contributions       | 3–5 bullet claims                                        | Grounded answers, comparison     | v1    |
+| Paper type          | Method, benchmark, survey, theory, position, dataset     | Filtering                        | v1    |
+| Entities            | Tasks, methods, datasets, metrics, models                | Knowledge graph, faceted search  | v1    |
+| Results             | Benchmark, metric, score, baseline                       | Leaderboards, SOTA tracking      | v1    |
+| Artifacts           | Code, data, model weights, project page links            | Reproducibility, agent follow-up | v1    |
+| Citation intent     | Builds on, compares to, uses, critiques                  | Smarter citation graph           | Later |
+| Q&A pairs           | Questions the paper answers, with section anchors        | RAG, evals, fine-tuning          | Later |
+| Compute             | Hardware, GPU hours, parameter counts                    | Cost and scale analysis          | Later |
+| Limitations         | Stated and inferred weaknesses                           | Critical reading, review         | Later |
+| Topics              | Fine-grained taxonomy beyond arXiv categories            | Discovery, routing               | Later |
+| Prerequisites       | Concepts and papers to read first                        | Learning paths, explanations     | Later |
+
+**Access**
+
+- MCP server: search, fetch, read sections, follow references.
+- Keyword and semantic search over full text.
+- JSON feeds with webhooks for new papers.
+- Bulk JSONL / Parquet dumps with daily deltas.
+- Generous rate limits.
+
+## Stack
+
+A TypeScript monorepo on Cloudflare. Decisions and rationale:
+[docs/decisions.md](docs/decisions.md).
+
+| Layer     | Choice                                                   |
+| --------- | -------------------------------------------------------- |
+| Edge      | Workers: drop-in routes, `/<paper>.<format>`, MCP        |
+| Storage   | R2: paper artifacts and arXiv mirror                     |
+| Database  | Postgres via Hyperdrive                                  |
+| Pipeline  | Queues + Workers; Containers later for TeX/PDF fallbacks |
+| Inference | Claude Haiku 4.5, Sonnet 5.5                             |
+| Logic     | Effect                                                   |
+| Infra     | Alchemy                                                  |
+| Telemetry | Axiom                                                    |
+| Tooling   | Bun, Turborepo, Mise, Oxlint, Oxfmt, tsgo, Vitest        |
