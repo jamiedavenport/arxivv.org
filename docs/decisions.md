@@ -694,3 +694,14 @@ imply an official connection, and allow the name only to acknowledge use of
 arXiv's API or data. The root page is where a visitor first lands, so that is
 where independence must be unmistakable. The name itself remains a risk the
 project owner accepts.
+
+## 53. Response cache resets on deploy
+
+Amends decision 43: `crossVersionCache` is off. Each deploy starts with an
+empty Workers Cache.
+
+**Why:** with cross-version caching on, a proxied arXiv response for `/`
+(cached before decision 52) kept being served after the landing page shipped,
+and there is no deploy-time purge hook. Re-warming is cheap: paper responses
+are rendered from R2 in milliseconds. Tag purges (decision 24) still work
+within a version.

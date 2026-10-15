@@ -139,3 +139,5 @@ Every arXivv paper response carries these headers:
 | `Cache-Tag`        | `paper:1706.03762`                    | Unversioned requests only (assets too); used to purge on new versions |
 
 `X-Arxivv-Quality` and `X-Arxivv-Source` are absent from `202` responses and from `metadata.json` for an unbuilt paper, since no tree exists yet. See [first request](/first-request) for `Preference-Applied`, `Retry-After` and `Location`.
+
+Every deploy of arXivv starts with an empty response cache; cached responses never outlive the version that produced them.
