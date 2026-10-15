@@ -1,9 +1,15 @@
-import { userAgent } from "@arxivv/arxiv";
+import { upstreamHost, userAgent } from "@arxivv/arxiv";
 import type { EdgeEnv } from "@arxivv/infra/env";
 import { Cause, Effect, Option, type Tracer } from "effect";
 import { Hono, type Context } from "hono";
 import { harvest } from "./harvest.ts";
 import { errorHeaders, handlePaper } from "./http/handler.ts";
+import {
+  INDEPENDENCE_NOTICE,
+  landingHtml,
+  landingMarkdown,
+  prefersMarkdown,
+} from "./http/landing.ts";
 import { ApiError, problem, problemResponse } from "./http/problems.ts";
 import { forward, proxyToArxiv } from "./http/proxy.ts";
 import { matchRoute } from "./http/routes.ts";
@@ -43,6 +49,8 @@ const run = (c: Context<AppEnv>, effect: Effect.Effect<Response, ApiError, EdgeS
 const LLMS_TXT = `# arXivv
 
 > The missing data layer for arXiv, built for AI and LLMs.
+
+${INDEPENDENCE_NOTICE}
 
 One rule for our formats: \`/<paper>.<format>\` with format \`md\`, \`json\` or \`txt\`,
 e.g. https://arxivv.org/1706.03762.md or https://arxivv.org/1706.03762v7.json.
@@ -147,6 +155,15 @@ app.get("/openapi.json", (c) =>
   c.json(openApiDocument(c.env.ARXIVV_VERSION), 200, { "Cache-Control": "public, max-age=3600" }),
 );
 app.get("/health", (c) => c.json({ ok: true, version: c.env.ARXIVV_VERSION }));
+
+// The root of arxivv.org (and workers.dev) is ours; alias hosts keep proxying arXiv's root.
+app.get("/", async (c, next) => {
+  if (upstreamHost(new URL(c.req.url).hostname) !== "arxiv.org") return next();
+  const headers = { "Cache-Control": "public, max-age=3600", Vary: "Accept" };
+  return prefersMarkdown(c.req.header("Accept"))
+    ? c.text(landingMarkdown(), 200, { ...headers, "Content-Type": "text/markdown; charset=utf-8" })
+    : c.html(landingHtml(), 200, headers);
+});
 app.get("/llms.txt", (c) =>
   c.text(LLMS_TXT, 200, {
     "Cache-Control": "public, max-age=3600",

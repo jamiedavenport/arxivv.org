@@ -377,6 +377,32 @@ describe("other routes", () => {
   });
 });
 
+describe("landing page", () => {
+  it("serves our root page on arxivv.org with the independence notice", async () => {
+    const res = await get("/");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Type")).toContain("text/html");
+    const html = await res.text();
+    expect(html).toContain("not affiliated with, endorsed by, or operated by arXiv");
+    expect(html).toContain("https://docs.arxivv.org");
+    expect(html).toContain("Thank you to arXiv for use of its open access interoperability");
+  });
+
+  it("serves markdown to agents that ask for it", async () => {
+    const res = await get("/", { Accept: "text/markdown" });
+    expect(res.headers.get("Content-Type")).toContain("text/markdown");
+    expect(await res.text()).toMatch(/^# arXivv/);
+  });
+
+  it("keeps proxying the root of alias hosts", async () => {
+    const res = await exports.default.fetch("https://rss.arxivv.org/", {
+      headers: { "cf-connecting-ip": "192.0.2.9" },
+    });
+    expect(res.headers.get("Content-Type")).not.toContain("text/html; charset=UTF-8");
+    expect(await res.text()).not.toContain("not affiliated with");
+  });
+});
+
 describe("ArxivGate", () => {
   it("returns increasing delayMs under burst", async () => {
     const stub = env.ARXIV_GATE.getByName("test-burst");

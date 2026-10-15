@@ -671,3 +671,26 @@ Learned on the first deploy (2026-10-14):
   account fails with `Unauthorized: Authentication error`.
 - First real build: 3.5 s; cached hit: ~100 ms; enrichment (Haiku + Sonnet):
   ~12 s.
+
+## 52. Root page and independence notice
+
+Amends decision 1 for one path: `GET /` on `arxivv.org` (and workers.dev) serves
+our own landing page instead of proxying arXiv's homepage. Alias hosts
+(`export.`, `oaipmh.`, `rss.`) still proxy their root.
+
+- The page leads with a notice: independent experiment; not affiliated with,
+  endorsed by, or operated by arXiv or Cornell University; name chosen for
+  convenience; arXiv is a registered trademark of Cornell University.
+- It carries arXiv's recommended acknowledgement for API users verbatim
+  ("Thank you to arXiv for use of its open access interoperability. This
+  service was not reviewed or approved by, nor does it necessarily express or
+  reflect the policies or opinions of, arXiv.").
+- The same notice appears in `llms.txt`, the docs home page, a docs "About and
+  independence" page, and the README. Contact: x@jxd.dev.
+- `Accept: text/markdown` (or `text/plain`) returns the page as Markdown.
+
+**Why:** arXiv's brand guidelines prohibit using "arXiv" in project names that
+imply an official connection, and allow the name only to acknowledge use of
+arXiv's API or data. The root page is where a visitor first lands, so that is
+where independence must be unmistakable. The name itself remains a risk the
+project owner accepts.

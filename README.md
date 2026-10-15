@@ -1,5 +1,11 @@
 # arXivv
 
+> **Not arXiv.** arXivv is an independent experiment and is not affiliated with,
+> endorsed by, or operated by arXiv or Cornell University. The name was chosen for
+> convenience (swap one letter in an arXiv URL). arXiv is a registered trademark of
+> Cornell University. Thank you to arXiv for use of its open access
+> interoperability; this service was not reviewed or approved by arXiv.
+
 The missing data layer for arXiv, built for AI and LLMs. Live at
 [arxivv.org](https://arxivv.org); docs at [docs.arxivv.org](https://docs.arxivv.org).
 
