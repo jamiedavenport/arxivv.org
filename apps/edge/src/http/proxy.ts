@@ -50,6 +50,25 @@ export const forward = (request: Request, origin: string, extra: Record<string, 
   });
 };
 
+/**
+ * Workers Cache keys on path, not hostname, and our hosts proxy different arXiv
+ * hosts, so a proxied response must never enter the shared cache (decision 54).
+ * Browsers may still cache it for as long as arXiv allows.
+ */
+export const hostScoped = (response: Response): Response => {
+  const headers = new Headers(response.headers);
+  const directives = (headers.get("Cache-Control") ?? "")
+    .split(",")
+    .map((directive) => directive.trim())
+    .filter((directive) => directive !== "" && !/^(public|private|s-maxage)\b/iu.test(directive));
+  headers.set("Cache-Control", ["private", ...directives].join(", "));
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+};
+
 /** Drop-in route (§7): the matching arXiv host, through the `proxy` gate bucket. */
 export const proxyToArxiv = Effect.fn("proxy")(function* (request: Request, userAgent: string) {
   const host = upstreamHost(new URL(request.url).hostname);
@@ -58,5 +77,5 @@ export const proxyToArxiv = Effect.fn("proxy")(function* (request: Request, user
   }
   yield* Effect.annotateCurrentSpan("upstream.host", host);
   yield* (yield* ArxivGate).acquire;
-  return yield* forward(request, `https://${host}`, { "User-Agent": userAgent });
+  return hostScoped(yield* forward(request, `https://${host}`, { "User-Agent": userAgent }));
 });

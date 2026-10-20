@@ -705,3 +705,21 @@ empty Workers Cache.
 and there is no deploy-time purge hook. Re-warming is cheap: paper responses
 are rendered from R2 in milliseconds. Tag purges (decision 24) still work
 within a version.
+
+## 54. Host-dependent responses stay out of Workers Cache
+
+Corrects the cause given in decision 53. Workers Cache keys responses by path,
+not hostname, and all four hosts share one Worker. So `rss.arxivv.org/` and
+`arxivv.org/` share one cache entry, and whichever host fills it is served to
+every host. On 2026-10-20, `rss.arxiv.org`'s root page was served as the
+arxivv.org homepage for about an hour.
+
+- Proxied responses get `Cache-Control: private`, keeping arXiv's other
+  directives except `public` and `s-maxage`. Browsers may still cache them.
+- The landing page is `private, max-age=3600`.
+- Paper formats, `/openapi.json` and `/llms.txt` stay public: they are the same
+  on every host.
+
+**Why:** Workers Cache has no option to add the hostname to the key. Proxied
+traffic now always reaches the Worker and the `proxy` gate bucket; arXiv's own
+CDN still absorbs repeat requests.

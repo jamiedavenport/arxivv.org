@@ -401,6 +401,22 @@ describe("landing page", () => {
     expect(res.headers.get("Content-Type")).not.toContain("text/html; charset=UTF-8");
     expect(await res.text()).not.toContain("not affiliated with");
   });
+
+  it("keeps host-dependent responses out of the shared cache", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) =>
+      new URL(input instanceof Request ? input.url : input).host === "rss.arxiv.org"
+        ? new Response("feed", {
+            headers: { "Cache-Control": "public, max-age=600, s-maxage=86400" },
+          })
+        : arxiv.handler(input, init),
+    );
+    const proxied = await exports.default.fetch("https://rss.arxivv.org/rss/cs.CL", {
+      headers: { "cf-connecting-ip": "192.0.2.10" },
+    });
+    expect(proxied.headers.get("Cache-Control")).toBe("private, max-age=600");
+    expect((await get("/abs/1706.03762")).headers.get("Cache-Control")).toBe("private");
+    expect((await get("/")).headers.get("Cache-Control")).toBe("private, max-age=3600");
+  });
 });
 
 describe("ArxivGate", () => {

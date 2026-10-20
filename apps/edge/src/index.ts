@@ -157,9 +157,10 @@ app.get("/openapi.json", (c) =>
 app.get("/health", (c) => c.json({ ok: true, version: c.env.ARXIVV_VERSION }));
 
 // The root of arxivv.org (and workers.dev) is ours; alias hosts keep proxying arXiv's root.
+// `private`: Workers Cache ignores the hostname, so `/` must stay out of it (decision 54).
 app.get("/", async (c, next) => {
   if (upstreamHost(new URL(c.req.url).hostname) !== "arxiv.org") return next();
-  const headers = { "Cache-Control": "public, max-age=3600", Vary: "Accept" };
+  const headers = { "Cache-Control": "private, max-age=3600", Vary: "Accept" };
   return prefersMarkdown(c.req.header("Accept"))
     ? c.text(landingMarkdown(), 200, { ...headers, "Content-Type": "text/markdown; charset=utf-8" })
     : c.html(landingHtml(), 200, headers);
