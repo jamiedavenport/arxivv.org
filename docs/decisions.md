@@ -59,7 +59,8 @@ adding a new entry that supersedes it.
 | 52  | 2026-10-15 | Root page and independence notice                  | Accepted          |
 | 53  | 2026-10-15 | Response cache resets on deploy                    | Accepted          |
 | 54  | 2026-10-20 | Host-dependent responses stay out of Workers Cache | Accepted          |
-| 55  | 2026-10-22 | Papers by date, from a harvested window            | Accepted          |
+| 55  | 2026-10-22 | Papers by date, from a harvested window            | Amended by 56     |
+| 56  | 2026-10-22 | Backfill five days per run                         | Accepted          |
 
 ## 1. Drop-in API + own formats
 
@@ -766,3 +767,13 @@ the previous UTC day, so each batch arrived a day late, and in winter 03:00 UTC
 is before the update. Fetching missing days on request would add arXiv latency
 and day tracking to the request path; a fixed window is simpler. The full
 history can follow by moving `COVERAGE_FROM`.
+
+## 56. Backfill five days per run
+
+Amends decision 55: each hourly backfill run harvests up to five missing days,
+newest first, instead of one.
+
+**Why:** with bulk upserts, the first production backfill took 41 s for 3,046
+records (datestamp 2026-10-21). Five days fit easily in the hourly cron's
+15-minute limit, and the 90-day window fills in about 18 hours instead of
+about 4 days.

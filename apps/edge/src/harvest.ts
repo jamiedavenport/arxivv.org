@@ -14,6 +14,9 @@ export const BACKFILL_CRON = "5 * * * *";
 /** First day of harvested metadata; `/papers.json` is complete from here (decision 55). */
 export const COVERAGE_FROM = "2026-07-24";
 
+/** Days per backfill run; a day takes under a minute, well inside the hourly cron limits. */
+export const BACKFILL_DAYS = 5;
+
 /** Purge unversioned responses by `Cache-Tag` through the Workers Cache API, when present. */
 export const purgeTags = Effect.fn("purgeTags")(function* (
   ctx: ExecutionContext,
@@ -96,21 +99,24 @@ const daysBefore = (scheduledTime: number, days: number) =>
   DateTime.formatIsoDate(DateTime.subtract(DateTime.makeUnsafe(scheduledTime), { days }));
 
 /**
- * Harvest the newest day since `COVERAGE_FROM` without a complete run, if any: yesterday just
- * after midnight, then missed or older days (decision 55).
+ * Harvest the newest `BACKFILL_DAYS` days since `COVERAGE_FROM` without a complete run: yesterday
+ * just after midnight, then missed or older days (decisions 55, 56).
  */
 export const backfill = Effect.fn("backfill")(function* (
   scheduledTime: number,
   ctx: ExecutionContext,
 ) {
   const done = new Set(yield* Db.use((db) => db.completedHarvestDays(COVERAGE_FROM)));
-  let days = 1;
-  while (done.has(daysBefore(scheduledTime, days))) days++;
-  const day = daysBefore(scheduledTime, days);
-  if (day >= COVERAGE_FROM) yield* harvestDay(day, ctx);
+  const missing: Array<string> = [];
+  for (let days = 1; missing.length < BACKFILL_DAYS; days++) {
+    const day = daysBefore(scheduledTime, days);
+    if (day < COVERAGE_FROM) break;
+    if (!done.has(day)) missing.push(day);
+  }
+  yield* Effect.forEach(missing, (day) => harvestDay(day, ctx), { discard: true });
 });
 
-/** One day per invocation; the daily run takes today, which holds last night's announcement. */
+/** The daily run takes today, which holds last night's announcement; the backfill the rest. */
 export const scheduled = (controller: ScheduledController, ctx: ExecutionContext) =>
   controller.cron === BACKFILL_CRON
     ? backfill(controller.scheduledTime, ctx)

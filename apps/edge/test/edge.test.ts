@@ -482,7 +482,7 @@ describe("harvest", () => {
     expect(fakeDb.runs.at(-1)).toMatchObject({ fromDate: "2026-10-14", status: "ok", records: 2 });
   });
 
-  it("backfills the newest day without a complete run, then stops", async () => {
+  it("backfills the newest days without a complete run, then stops", async () => {
     const now = Date.UTC(2026, 9, 22, 0, 10);
     expect(day(0)).toBe(COVERAGE_FROM);
     for (let n = 0; day(n) <= "2026-10-21"; n++) {
@@ -500,12 +500,16 @@ describe("harvest", () => {
     }
 
     const first = await schedule(BACKFILL_CRON, now);
-    expect(first.list[0]?.url).toContain("from=2026-10-21");
+    expect(first.list.filter((r) => r.url.includes("from="))).toMatchObject([
+      { url: expect.stringContaining("from=2026-10-21") },
+      { url: expect.stringContaining("from=2026-09-30") },
+    ]);
+    expect(fakeDb.runs.slice(-2)).toMatchObject([
+      { fromDate: "2026-10-21", status: "ok" },
+      { fromDate: "2026-09-30", status: "ok" },
+    ]);
     const second = await schedule(BACKFILL_CRON, now);
-    expect(second.list[0]?.url).toContain("from=2026-09-30");
-    expect(fakeDb.runs.at(-1)).toMatchObject({ fromDate: "2026-09-30", status: "ok" });
-    const third = await schedule(BACKFILL_CRON, now);
-    expect(third.list).toHaveLength(0);
+    expect(second.list).toHaveLength(0);
   });
 });
 

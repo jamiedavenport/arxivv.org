@@ -455,8 +455,9 @@ subrequest limits.
 
 - `0 4 * * *`: today, which holds last night's announcement (OAI-PMH carries it
   from ~22:30 US Eastern).
-- `5 * * * *`: backfill. Harvest the newest day in `[COVERAGE_FROM, yesterday]`
-  without an `ok` run that started after the day ended; no-op when none remain.
+- `5 * * * *`: backfill. Harvest the newest `BACKFILL_DAYS` (5) days in
+  `[COVERAGE_FROM, yesterday]` without an `ok` run that started after the day
+  ended, one after another; no-op when none remain (decision 56).
   This completes yesterday at 00:05, repairs failed days, then walks back to
   `COVERAGE_FROM`.
 
