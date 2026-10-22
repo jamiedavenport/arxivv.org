@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { parseOaiResponse, type OaiPage } from "../src/oai.ts";
+import { isWithdrawn, parseOaiResponse, type OaiPage } from "../src/oai.ts";
 import { idDoesNotExist, listLastPage, listWithToken, noRecordsMatch } from "./samples.ts";
 
 const fixture = (name: string) =>
@@ -96,5 +96,16 @@ describe("parseOaiResponse", () => {
 
   it("rejects non-OAI documents", () => {
     expect(() => parseOaiResponse("<html></html>")).toThrow("Not an OAI-PMH response");
+  });
+});
+
+describe("isWithdrawn", () => {
+  it("flags source type I or a zero size", () => {
+    const [withdrawn] = page(fixture("oai-listrecords-cs-2026-10-13.xml")).records;
+    expect(withdrawn?.id).toBe("2601.17355");
+    expect(isWithdrawn(withdrawn?.versions.at(-1) ?? {})).toBe(true);
+    expect(isWithdrawn({ sourceType: "D", size: "0kb" })).toBe(true);
+    expect(isWithdrawn({ sourceType: "D", size: "961kb" })).toBe(false);
+    expect(isWithdrawn({ sourceType: null, size: null })).toBe(false);
   });
 });

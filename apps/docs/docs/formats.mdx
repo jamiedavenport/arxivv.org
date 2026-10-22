@@ -98,13 +98,14 @@ curl -O https://arxivv.org/1706.03762v7/assets/Figures/ModalNet-21.png
 
 ### Daily harvest
 
-| Property | Value                                                                                               |
-| -------- | --------------------------------------------------------------------------------------------------- |
-| Schedule | Daily at 03:00 UTC                                                                                  |
-| Source   | arXiv OAI-PMH `ListRecords` (`arXivRaw`) for the previous day                                       |
-| Effect   | Updates latest-version pointers and metadata                                                        |
-| Purge    | When a known paper gains a version, unversioned responses tagged `paper:<id>` are purged from cache |
-| Builds   | The new version is built on its first request, not by the harvest                                   |
+| Property | Value                                                                                                 |
+| -------- | ----------------------------------------------------------------------------------------------------- |
+| Schedule | Daily at 04:00 UTC, after arXiv's OAI-PMH feed carries the night's announcements                      |
+| Source   | arXiv OAI-PMH `ListRecords` (`arXivRaw`) for the current day (UTC datestamps)                         |
+| Effect   | Updates latest-version pointers and metadata, and feeds [papers by date](/papers)                     |
+| Backfill | Hourly at :05: the newest day since 2026-07-24 without a complete harvest (yesterday, after midnight) |
+| Purge    | When a known paper gains a version, unversioned responses tagged `paper:<id>` are purged from cache   |
+| Builds   | The new version is built on its first request, not by the harvest                                     |
 
 ## Caching
 

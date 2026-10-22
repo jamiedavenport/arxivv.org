@@ -7,7 +7,7 @@ implement each package independently.
 ## 1. Monorepo
 
 ```
-apps/edge        Hono Worker: drop-in arXiv routes, our formats, Durable Objects, daily OAI harvest cron
+apps/edge        Hono Worker: drop-in arXiv routes, our formats, /papers.json, Durable Objects, OAI harvest crons
 apps/pipeline    Queue consumer + cron Worker: enrichment, asset mirror, OAI harvest
 apps/mcp         MCP server Worker (stateless), calls edge over a service binding
 apps/docs        Blume docs site -> docs.arxivv.org
@@ -248,7 +248,7 @@ papers (
 )
 paper_versions (
   id text not null references papers(id), version int not null, primary key (id, version),
-  submitted_at timestamptz not null, source_type text, size text,
+  submitted_at timestamptz not null, source_type text, size text,  -- index on submitted_at where version = 1
   tree_status text not null default 'none',      -- none | building | ready | failed
   tree_built_at timestamptz, tree_builder text, tree_source text, quality real,
   inferred_status text not null default 'none',  -- none | pending | ready | failed
@@ -263,7 +263,8 @@ harvest_runs (
 
 `packages/db` exports the Drizzle schema, a `Db` Effect service
 (`Context.Service`) with typed query methods (`getPaper`, `upsertFromOai`,
-`markTreeStatus`, `markInferredStatus`, `recordHarvestRun`, …), and a layer that
+`upsertManyFromOai`, `listPapers`, `markTreeStatus`, `markInferredStatus`, `recordHarvestRun`,
+`completedHarvestDays`, …), and a layer that
 takes the Hyperdrive connection string from `Config`. One `pg.Client` per
 request/invocation, created inside a scope.
 
@@ -351,12 +352,43 @@ type Outline = {
 `/{idv}/sections/{anchor|alias|slug}.md` → markdown of that section.
 `/{idv}/outline.json` → `Outline`.
 
+```ts
+// `/papers.json?from=YYYY-MM-DD&to=YYYY-MM-DD[&category=cs.CL][&limit=25][&cursor=…]` (decision 55).
+// Reads Postgres only; never builds. Filters on the v1 submitted_at, UTC, `to` inclusive.
+// Newest first, keyset-paged on (v1 submitted_at, id); limit 1–100, default 25.
+// Cache-Control: public, max-age=600. Bad parameters → 400 `invalid-query`.
+type PapersJson = {
+  schema: 1;
+  from: string;
+  to: string;
+  category?: string;
+  coverage: { from: string }; // COVERAGE_FROM in apps/edge/src/harvest.ts
+  papers: Array<{
+    id: string;
+    version: number; // latest
+    submittedAt: string; // v1
+    updatedAt: string; // latest version
+    title: string;
+    authors: string;
+    abstract: string;
+    categories: string[];
+    primaryCategory: string;
+    license?: string;
+    doi?: string;
+    journalRef?: string;
+    comments?: string;
+    withdrawn: boolean; // latest version has source flag `I` or size `0kb`
+  }>;
+  next?: string; // path of the next page
+};
+```
+
 Response headers on every arXivv response: `X-Arxivv-Schema: 1`,
 `X-Arxivv-Version: 7`, `X-Arxivv-Quality: 0.97`, `X-Arxivv-Source: arxiv-html`,
 `Link: </1706.03762v7.md>; rel="canonical"` on unversioned requests.
 Errors: `application/problem+json` (RFC 9457) with `type`
 `https://arxivv.org/errors/{code}`. Codes and statuses: `invalid-id` 400,
-`not-found` 404, `no-html` 422 (arXiv has no HTML for this version),
+`invalid-query` 400, `not-found` 404, `no-html` 422 (arXiv has no HTML for this version),
 `rate-limited` 429, `build-failed` 500, `upstream` 502 (arXiv error).
 A 202 (async) response's `Location` is the requested URL itself, with `Retry-After`.
 
@@ -410,10 +442,23 @@ Enrichment: Anthropic SDK (decision 12). Input is `renderMarkdown` output
 Structured outputs with JSON Schema generated from the `InferredFields` Effect
 Schema. Prompt versions are constants (`promptVersion: "2026-10-14.1"`).
 
-Cron (daily, 03:00 UTC, runs in the **edge** Worker so cache purges stay local): OAI-PMH `ListRecords` with `metadataPrefix=arXivRaw`,
-`from=<yesterday>`; upsert `papers`/`paper_versions`; when a known paper gains a
-version, purge `Cache-Tag: paper:{id}` (Workers Cache purge API) and leave the
-new version to be built on demand.
+Crons run in the **edge** Worker so cache purges stay local (decision 55). Each
+harvests whole UTC datestamp days: OAI-PMH `ListRecords` with
+`metadataPrefix=arXivRaw`, `from=until=<day>`, one `harvest_runs` row per day;
+bulk-upsert each page into `papers`/`paper_versions` (`upsertManyFromOai`, one
+transaction per 500 records); when a known paper gains a version, purge
+`Cache-Tag: paper:{id}` (Workers Cache purge API) and leave the new version to
+be built on demand.
+
+One day per invocation, so each run stays within the per-invocation CPU and
+subrequest limits.
+
+- `0 4 * * *`: today, which holds last night's announcement (OAI-PMH carries it
+  from ~22:30 US Eastern).
+- `5 * * * *`: backfill. Harvest the newest day in `[COVERAGE_FROM, yesterday]`
+  without an `ok` run that started after the day ended; no-op when none remain.
+  This completes yesterday at 00:05, repairs failed days, then walks back to
+  `COVERAGE_FROM`.
 
 ## 9. MCP (`apps/mcp`, decision 13)
 
@@ -421,15 +466,16 @@ new version to be built on demand.
 `mcp.arxivv.org/mcp`; the edge proxies `arxivv.org/mcp*` to it over HTTP
 (`MCP_URL` binding; decision 48). Tools:
 
-| Tool           | Input                           | Output                                                                                            |
-| -------------- | ------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `outline`      | `{ paper, wait? }`              | `Outline` as JSON text                                                                            |
-| `read`         | `{ paper, anchor, maxTokens? }` | section markdown (truncated with a note when over budget)                                         |
-| `cite`         | `{ paper, anchor }`             | `{ text, url, anchor }` exact paragraph/section text, its section URL and the resolved id         |
-| `references`   | `{ paper, id? }`                | all references or one, with resolved arXiv ids/DOIs                                               |
-| `figure`       | `{ paper, anchor }`             | `FigureJson`                                                                                      |
-| `equation`     | `{ paper, anchor }`             | `{ id, number, latex }`                                                                           |
-| `search_paper` | `{ paper, query, limit? }`      | top matching paragraphs `{ anchor, snippet }` (case-insensitive substring/term scoring; no index) |
+| Tool            | Input                                      | Output                                                                                            |
+| --------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `outline`       | `{ paper, wait? }`                         | `Outline` as JSON text                                                                            |
+| `read`          | `{ paper, anchor, maxTokens? }`            | section markdown (truncated with a note when over budget)                                         |
+| `cite`          | `{ paper, anchor }`                        | `{ text, url, anchor }` exact paragraph/section text, its section URL and the resolved id         |
+| `references`    | `{ paper, id? }`                           | all references or one, with resolved arXiv ids/DOIs                                               |
+| `figure`        | `{ paper, anchor }`                        | `FigureJson`                                                                                      |
+| `equation`      | `{ paper, anchor }`                        | `{ id, number, latex }`                                                                           |
+| `search_paper`  | `{ paper, query, limit? }`                 | top matching paragraphs `{ anchor, snippet }` (case-insensitive substring/term scoring; no index) |
+| `search_papers` | `{ from, to, category?, limit?, cursor? }` | `PapersJson` from `/papers.json`, with `cursor` in place of `next`                                |
 
 Each tool fetches `/{idv}.json` or the narrower endpoint from the edge over
 the `EDGE` service binding.

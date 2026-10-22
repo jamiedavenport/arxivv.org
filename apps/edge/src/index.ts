@@ -2,7 +2,7 @@ import { upstreamHost, userAgent } from "@arxivv/arxiv";
 import type { EdgeEnv } from "@arxivv/infra/env";
 import { Cause, Effect, Option, type Tracer } from "effect";
 import { Hono, type Context } from "hono";
-import { harvest } from "./harvest.ts";
+import { scheduled } from "./harvest.ts";
 import { errorHeaders, handlePaper } from "./http/handler.ts";
 import {
   INDEPENDENCE_NOTICE,
@@ -10,6 +10,7 @@ import {
   landingMarkdown,
   prefersMarkdown,
 } from "./http/landing.ts";
+import { listPapers } from "./http/papers.ts";
 import { ApiError, problem, problemResponse } from "./http/problems.ts";
 import { forward, proxyToArxiv } from "./http/proxy.ts";
 import { matchRoute } from "./http/routes.ts";
@@ -56,6 +57,8 @@ One rule for our formats: \`/<paper>.<format>\` with format \`md\`, \`json\` or 
 e.g. https://arxivv.org/1706.03762.md or https://arxivv.org/1706.03762v7.json.
 Parts: \`/<paper>/metadata.json\` (never builds), \`/<paper>/outline.json\`, \`/<paper>/sections/<anchor>.md\`,
 \`/<paper>/references.json\`, \`/<paper>/figures.json\`, \`/<paper>/figures/<anchor>.json\`.
+Discovery: \`/papers.json?from=YYYY-MM-DD&to=YYYY-MM-DD\` lists papers first submitted in that range,
+newest first, with arXiv metadata and abstracts (optional \`category\`, \`limit\`, \`cursor\`).
 Every other arXiv path works unchanged (drop-in proxy).
 
 - Docs: https://docs.arxivv.org
@@ -141,6 +144,8 @@ app.get("*", async (c, next) => {
   );
 });
 
+app.get("/papers.json", (c) => run(c, listPapers(new URL(c.req.url))));
+
 const mcp = (c: Context<AppEnv>) =>
   c.env.MCP_URL === ""
     ? errorResponse(
@@ -192,7 +197,7 @@ app.onError((error, c) =>
 export default {
   fetch: app.fetch,
   scheduled: async (controller, env, ctx) => {
-    await getRuntime(env).runPromise(harvest(controller.scheduledTime, ctx));
+    await getRuntime(env).runPromise(scheduled(controller, ctx));
     ctx.waitUntil(flush(env));
   },
 } satisfies ExportedHandler<EdgeEnv>;

@@ -51,6 +51,12 @@ export const parseRfc2822 = (value: string): Date => {
   return date;
 };
 
+/** A withdrawal: source flag `I` ("ignore") or an empty submission, as arxiv-browse decides. */
+export const isWithdrawn = (version: {
+  readonly sourceType?: string | null | undefined;
+  readonly size?: string | null | undefined;
+}): boolean => (version.sourceType?.includes("I") ?? false) || version.size === "0kb";
+
 const parseVersion = (el: Element): OaiVersion => {
   const raw = getAttributeValue(el, "version") ?? "";
   const version = Number(/^v([1-9]\d*)$/u.exec(raw)?.[1]);

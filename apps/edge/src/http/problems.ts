@@ -3,6 +3,7 @@ import { Schema } from "effect";
 
 const TITLES: Record<ErrorCode, string> = {
   "invalid-id": "Invalid paper ID",
+  "invalid-query": "Invalid query",
   "not-found": "Not found",
   "no-html": "arXiv has no HTML for this version",
   "rate-limited": "Rate limit exceeded",

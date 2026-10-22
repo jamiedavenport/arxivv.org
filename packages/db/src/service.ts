@@ -1,7 +1,19 @@
-import { and, asc, eq, sql } from "drizzle-orm";
+import {
+  and,
+  arrayContains,
+  asc,
+  desc,
+  eq,
+  getTableColumns,
+  gte,
+  inArray,
+  lt,
+  or,
+  sql,
+} from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
-import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
-import { Config, Context, DateTime, Effect, Layer, Redacted } from "effect";
+import { alias, type PgDatabase, type PgQueryResultHKT, type PgTable } from "drizzle-orm/pg-core";
+import { Array as Arr, Config, Context, DateTime, Effect, Layer, Redacted } from "effect";
 import { Client } from "pg";
 import { DbError } from "./errors.ts";
 import {
@@ -44,6 +56,7 @@ export type OaiRecord = {
 };
 
 export type UpsertResult = { readonly latestVersion: number; readonly newVersions: number[] };
+export type UpsertManyResult = UpsertResult & { readonly id: string };
 
 export type TreeInfo = {
   readonly builder?: string | undefined;
@@ -67,13 +80,67 @@ export type HarvestRunFinish = {
   readonly error?: string | undefined;
 };
 
+export type PaperListQuery = {
+  /** Inclusive lower bound on the v1 submission time. */
+  readonly from: Date;
+  /** Exclusive upper bound on the v1 submission time. */
+  readonly until: Date;
+  readonly category?: string | undefined;
+  readonly limit: number;
+  /** Keyset cursor: rows strictly after this one in `(submittedAt desc, id desc)` order. */
+  readonly after?: { readonly submittedAt: Date; readonly id: string } | undefined;
+};
+
+export type PaperListRow = Pick<
+  PaperRow,
+  | "id"
+  | "latestVersion"
+  | "title"
+  | "authors"
+  | "abstract"
+  | "categories"
+  | "primaryCategory"
+  | "license"
+  | "doi"
+  | "journalRef"
+  | "comments"
+> & {
+  /** v1 submission time. */
+  readonly submittedAt: Date;
+  readonly latest: Pick<PaperVersionRow, "submittedAt" | "sourceType" | "size">;
+};
+
+/** Records per bulk statement, well under Postgres's 65,535 bind parameters. */
+const UPSERT_CHUNK = 500;
+
+const isUpsertable = (record: OaiRecord) =>
+  record.versions.length > 0 && record.categories[0] !== undefined;
+
+/** `ON CONFLICT DO UPDATE` assignments that take each listed column from the proposed row. */
+const excluded = <T extends PgTable>(
+  table: T,
+  keys: ReadonlyArray<keyof T["_"]["columns"] & string>,
+) => {
+  const wanted = new Set<string>(keys);
+  return Object.fromEntries(
+    Object.entries(getTableColumns(table))
+      .filter(([key]) => wanted.has(key))
+      .map(([key, column]) => [key, sql.raw(`excluded."${column.name}"`)]),
+  );
+};
+
 export class Db extends Context.Service<
   Db,
   {
     getPaper(id: string): Effect.Effect<PaperRow | undefined, DbError>;
     getLatestVersion(id: string): Effect.Effect<number | undefined, DbError>;
+    listPapers(query: PaperListQuery): Effect.Effect<PaperListRow[], DbError>;
     listVersions(id: string): Effect.Effect<PaperVersionRow[], DbError>;
     upsertFromOai(record: OaiRecord): Effect.Effect<UpsertResult, DbError>;
+    /** Skips records without versions or categories; results follow input order, deduplicated. */
+    upsertManyFromOai(
+      records: ReadonlyArray<OaiRecord>,
+    ): Effect.Effect<ReadonlyArray<UpsertManyResult>, DbError>;
     markTreeStatus(
       id: string,
       version: number,
@@ -87,14 +154,115 @@ export class Db extends Context.Service<
       info?: InferredInfo,
     ): Effect.Effect<void, DbError>;
     recordHarvestRun(run: HarvestRunStart): Effect.Effect<HarvestRunRow, DbError>;
+    /** Days on or after `from` with a successful one-day run that started after the day ended. */
+    completedHarvestDays(from: string): Effect.Effect<string[], DbError>;
     finishHarvestRun(
       id: number,
       result: HarvestRunFinish,
     ): Effect.Effect<HarvestRunRow | undefined, DbError>;
   }
 >()("@arxivv/db/Db") {
-  static readonly make = (run: Run): Db["Service"] =>
-    Db.of({
+  static readonly make = (run: Run): Db["Service"] => {
+    /** A few bulk statements in one transaction per chunk; results follow input order. */
+    const upsertMany = Effect.fnUntraced(function* (
+      operation: string,
+      records: ReadonlyArray<OaiRecord>,
+    ) {
+      if (records.length === 0) return [];
+      const now = yield* DateTime.nowAsDate;
+      const unique = [...new Map(records.map((record) => [record.id, record])).values()];
+      const chunks = yield* Effect.forEach(Arr.chunksOf(unique, UPSERT_CHUNK), (chunk) =>
+        run(operation, (db) =>
+          db.transaction(async (tx): Promise<ReadonlyArray<UpsertManyResult>> => {
+            const existing = new Map<string, Set<number>>();
+            const known = await tx
+              .select({ id: paperVersions.id, version: paperVersions.version })
+              .from(paperVersions)
+              .where(
+                inArray(
+                  paperVersions.id,
+                  chunk.map((record) => record.id),
+                ),
+              );
+            for (const { id, version } of known) {
+              existing.set(id, (existing.get(id) ?? new Set()).add(version));
+            }
+            const rows = chunk.map((record) => {
+              const versions = existing.get(record.id) ?? new Set<number>();
+              const latestVersion = Math.max(...versions, ...record.versions.map((v) => v.version));
+              const newVersions = [
+                ...new Set(record.versions.map((v) => v.version).filter((v) => !versions.has(v))),
+              ].toSorted((a, b) => a - b);
+              return { record, result: { id: record.id, latestVersion, newVersions } };
+            });
+            await tx
+              .insert(papers)
+              .values(
+                rows.map(({ record, result }) => ({
+                  id: record.id,
+                  latestVersion: result.latestVersion,
+                  title: record.title,
+                  authors: record.authors,
+                  abstract: record.abstract,
+                  categories: [...record.categories],
+                  primaryCategory: record.categories[0] ?? "",
+                  license: record.license ?? null,
+                  doi: record.doi ?? null,
+                  journalRef: record.journalRef ?? null,
+                  comments: record.comments ?? null,
+                  reportNo: record.reportNo ?? null,
+                  submitter: record.submitter ?? null,
+                  harvestedAt: now,
+                  updatedAt: now,
+                })),
+              )
+              .onConflictDoUpdate({
+                target: papers.id,
+                set: excluded(papers, [
+                  "latestVersion",
+                  "title",
+                  "authors",
+                  "abstract",
+                  "categories",
+                  "primaryCategory",
+                  "license",
+                  "doi",
+                  "journalRef",
+                  "comments",
+                  "reportNo",
+                  "submitter",
+                  "updatedAt",
+                ]),
+              });
+            const versions = new Map(
+              chunk.flatMap((record) =>
+                record.versions.map((v) => [
+                  `${record.id}v${v.version}`,
+                  {
+                    id: record.id,
+                    version: v.version,
+                    submittedAt: v.submittedAt,
+                    sourceType: v.sourceType ?? null,
+                    size: v.size ?? null,
+                  },
+                ]),
+              ),
+            );
+            await tx
+              .insert(paperVersions)
+              .values([...versions.values()])
+              .onConflictDoUpdate({
+                target: [paperVersions.id, paperVersions.version],
+                set: excluded(paperVersions, ["submittedAt", "sourceType", "size"]),
+              });
+            return rows.map(({ result }) => result);
+          }),
+        ),
+      );
+      return chunks.flat();
+    });
+
+    return Db.of({
       getPaper: Effect.fn("Db.getPaper")(function* (id: string) {
         const rows = yield* run("getPaper", (db) =>
           db.select().from(papers).where(eq(papers.id, id)).limit(1),
@@ -113,6 +281,60 @@ export class Db extends Context.Service<
         return rows[0]?.latestVersion;
       }),
 
+      listPapers: Effect.fn("Db.listPapers")((query: PaperListQuery) => {
+        const first = alias(paperVersions, "first");
+        const latest = alias(paperVersions, "latest");
+        return run("listPapers", (db) =>
+          db
+            .select({
+              id: papers.id,
+              latestVersion: papers.latestVersion,
+              title: papers.title,
+              authors: papers.authors,
+              abstract: papers.abstract,
+              categories: papers.categories,
+              primaryCategory: papers.primaryCategory,
+              license: papers.license,
+              doi: papers.doi,
+              journalRef: papers.journalRef,
+              comments: papers.comments,
+              submittedAt: first.submittedAt,
+              latest: {
+                submittedAt: latest.submittedAt,
+                sourceType: latest.sourceType,
+                size: latest.size,
+              },
+            })
+            .from(first)
+            .innerJoin(papers, eq(papers.id, first.id))
+            .innerJoin(
+              latest,
+              and(eq(latest.id, papers.id), eq(latest.version, papers.latestVersion)),
+            )
+            .where(
+              and(
+                eq(first.version, 1),
+                gte(first.submittedAt, query.from),
+                lt(first.submittedAt, query.until),
+                query.category === undefined
+                  ? undefined
+                  : arrayContains(papers.categories, [query.category]),
+                query.after === undefined
+                  ? undefined
+                  : or(
+                      lt(first.submittedAt, query.after.submittedAt),
+                      and(
+                        eq(first.submittedAt, query.after.submittedAt),
+                        lt(papers.id, query.after.id),
+                      ),
+                    ),
+              ),
+            )
+            .orderBy(desc(first.submittedAt), desc(papers.id))
+            .limit(query.limit),
+        );
+      }),
+
       listVersions: Effect.fn("Db.listVersions")((id: string) =>
         run("listVersions", (db) =>
           db
@@ -124,70 +346,25 @@ export class Db extends Context.Service<
       ),
 
       upsertFromOai: Effect.fn("Db.upsertFromOai")(function* (record: OaiRecord) {
-        const primaryCategory = record.categories[0];
-        if (record.versions.length === 0 || primaryCategory === undefined) {
+        if (!isUpsertable(record)) {
           return yield* new DbError({
             operation: "upsertFromOai",
             cause: new Error(`OAI record ${record.id} has no versions or no categories`),
           });
         }
-        const now = yield* DateTime.nowAsDate;
-        return yield* run("upsertFromOai", (db) =>
-          db.transaction(async (tx) => {
-            const existing = new Set(
-              (
-                await tx
-                  .select({ version: paperVersions.version })
-                  .from(paperVersions)
-                  .where(eq(paperVersions.id, record.id))
-              ).map((row) => row.version),
-            );
-            const latestVersion = Math.max(...existing, ...record.versions.map((v) => v.version));
-            const fields = {
-              latestVersion,
-              title: record.title,
-              authors: record.authors,
-              abstract: record.abstract,
-              categories: [...record.categories],
-              primaryCategory,
-              license: record.license ?? null,
-              doi: record.doi ?? null,
-              journalRef: record.journalRef ?? null,
-              comments: record.comments ?? null,
-              reportNo: record.reportNo ?? null,
-              submitter: record.submitter ?? null,
-              updatedAt: now,
-            };
-            await tx
-              .insert(papers)
-              .values({ id: record.id, harvestedAt: now, ...fields })
-              .onConflictDoUpdate({ target: papers.id, set: fields });
-            await tx
-              .insert(paperVersions)
-              .values(
-                record.versions.map((v) => ({
-                  id: record.id,
-                  version: v.version,
-                  submittedAt: v.submittedAt,
-                  sourceType: v.sourceType ?? null,
-                  size: v.size ?? null,
-                })),
-              )
-              .onConflictDoUpdate({
-                target: [paperVersions.id, paperVersions.version],
-                set: {
-                  submittedAt: sql`excluded.submitted_at`,
-                  sourceType: sql`excluded.source_type`,
-                  size: sql`excluded.size`,
-                },
-              });
-            const newVersions = [
-              ...new Set(record.versions.map((v) => v.version).filter((v) => !existing.has(v))),
-            ].toSorted((a, b) => a - b);
-            return { latestVersion, newVersions };
-          }),
-        );
+        const [result] = yield* upsertMany("upsertFromOai", [record]);
+        if (result === undefined) {
+          return yield* new DbError({
+            operation: "upsertFromOai",
+            cause: new Error("upsert returned no result"),
+          });
+        }
+        return { latestVersion: result.latestVersion, newVersions: result.newVersions };
       }),
+
+      upsertManyFromOai: Effect.fn("Db.upsertManyFromOai")((records: ReadonlyArray<OaiRecord>) =>
+        upsertMany("upsertManyFromOai", records.filter(isUpsertable)),
+      ),
 
       markTreeStatus: Effect.fn("Db.markTreeStatus")(function* (
         id: string,
@@ -248,6 +425,23 @@ export class Db extends Context.Service<
         return row;
       }),
 
+      completedHarvestDays: Effect.fn("Db.completedHarvestDays")(function* (from: string) {
+        const rows = yield* run("completedHarvestDays", (db) =>
+          db
+            .selectDistinct({ day: harvestRuns.fromDate })
+            .from(harvestRuns)
+            .where(
+              and(
+                eq(harvestRuns.status, "ok"),
+                eq(harvestRuns.fromDate, harvestRuns.untilDate),
+                gte(harvestRuns.fromDate, from),
+                sql`${harvestRuns.startedAt} >= (${harvestRuns.fromDate} + 1)::timestamp at time zone 'UTC'`,
+              ),
+            ),
+        );
+        return rows.map((row) => row.day);
+      }),
+
       finishHarvestRun: Effect.fn("Db.finishHarvestRun")(function* (
         id: number,
         result: HarvestRunFinish,
@@ -268,6 +462,7 @@ export class Db extends Context.Service<
         return rows[0];
       }),
     });
+  };
 
   static readonly layerFromConnectionString = (connectionString: string) =>
     Layer.succeed(

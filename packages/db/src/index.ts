@@ -8,7 +8,10 @@ export {
   type InferredInfo,
   type OaiRecord,
   type OaiVersion,
+  type PaperListQuery,
+  type PaperListRow,
   type Run,
   type TreeInfo,
+  type UpsertManyResult,
   type UpsertResult,
 } from "./service.ts";

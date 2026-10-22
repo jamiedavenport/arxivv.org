@@ -1,0 +1,1 @@
+CREATE INDEX "paper_versions_v1_submitted_at_idx" ON "paper_versions" USING btree ("submitted_at") WHERE "paper_versions"."version" = 1;

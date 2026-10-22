@@ -4,6 +4,7 @@ import {
   MetadataJson,
   Outline,
   PaperJson,
+  PapersJson,
   Problem,
   ReferencesJson,
   SCHEMA_VERSION,
@@ -12,6 +13,7 @@ import {
 } from "@arxivv/schema";
 import { Schema } from "effect";
 import { ASYNC_RETRY_AFTER } from "./http/headers.ts";
+import { DEFAULT_LIMIT, MAX_LIMIT } from "./http/papers.ts";
 import { MAX_WAIT_SECONDS } from "./http/prefer.ts";
 import { problem } from "./http/problems.ts";
 import { ROUTES, type Param, type RouteDef } from "./http/routes.ts";
@@ -58,6 +60,7 @@ const BODIES = Schema.Struct({
   references: ReferencesJson,
   figures: FiguresJson,
   figure: FigureJson,
+  papers: PapersJson,
   problem: Problem,
 });
 
@@ -69,6 +72,7 @@ export const BODY_NAMES = {
   references: "ReferencesJson",
   figures: "FiguresJson",
   figure: "FigureJson",
+  papers: "PapersJson",
   problem: "Problem",
 } as const satisfies Record<keyof typeof BODIES.fields, string>;
 
@@ -82,6 +86,7 @@ const componentSchemas = (): Record<string, Json> =>
 
 const ERRORS: ReadonlyArray<readonly [ErrorCode, string, string]> = [
   ["invalid-id", "InvalidId", "Invalid paper ID"],
+  ["invalid-query", "InvalidQuery", "Invalid query parameter"],
   ["not-found", "NotFound", "Paper, version or part not found"],
   ["no-html", "NoHtml", "arXiv has no HTML for this version"],
   ["rate-limited", "RateLimited", "Rate limit exceeded"],
@@ -264,6 +269,62 @@ const operation = (def: RouteDef) => {
   };
 };
 
+const query = (name: string, description: string, schema: Json, required = false) => ({
+  name,
+  in: "query",
+  required,
+  description,
+  schema,
+});
+
+const listPapers = {
+  operationId: "listPapers",
+  tags: ["Discovery"],
+  summary: "Papers by submission date",
+  description:
+    "arXiv metadata and abstracts for papers whose v1 was submitted between `from` and `to` (UTC, inclusive), newest first. Served from the daily OAI-PMH harvest; never builds papers. `coverage.from` is the first date the listing is complete for.",
+  parameters: [
+    query(
+      "from",
+      "First v1 submission date, `YYYY-MM-DD` (UTC).",
+      { type: "string", format: "date" },
+      true,
+    ),
+    query(
+      "to",
+      "Last v1 submission date, `YYYY-MM-DD` (UTC), inclusive.",
+      { type: "string", format: "date" },
+      true,
+    ),
+    query("category", "Only papers listed in this arXiv category, e.g. `cs.CL`.", {
+      type: "string",
+    }),
+    query("limit", `Papers per page. Default ${DEFAULT_LIMIT}.`, {
+      type: "integer",
+      minimum: 1,
+      maximum: MAX_LIMIT,
+    }),
+    query("cursor", "Opaque cursor from a previous page's `next`.", { type: "string" }),
+  ],
+  responses: {
+    "200": {
+      description: "OK",
+      headers: {
+        "X-Arxivv-Schema": ref("headers", "X-Arxivv-Schema"),
+        "Cache-Control": header(
+          "`public, max-age=600`.",
+          { type: "string" },
+          "public, max-age=600",
+        ),
+      },
+      content: { "application/json": { schema: ref("schemas", BODY_NAMES.papers) } },
+    },
+    "400": ref("responses", "InvalidQuery"),
+    "429": ref("responses", "RateLimited"),
+    "502": ref("responses", "Upstream"),
+  },
+};
+
 /** OpenAPI 3.1 document for our formats, generated from `ROUTES` and the schema package. */
 export const openApiDocument = (version: string) => ({
   openapi: "3.1.0",
@@ -277,8 +338,12 @@ export const openApiDocument = (version: string) => ({
   tags: [
     { name: "Papers", description: "Whole-paper renderings: `/{idv}.{md,json,txt}`." },
     { name: "Parts", description: "Parts of a paper under `/{idv}/`." },
+    { name: "Discovery", description: "Find papers: `/papers.json`." },
   ],
-  paths: Object.fromEntries(ROUTES.map((def) => [def.path, { get: operation(def) }])),
+  paths: {
+    ...Object.fromEntries(ROUTES.map((def) => [def.path, { get: operation(def) }])),
+    "/papers.json": { get: listPapers },
+  },
   components: {
     parameters,
     headers,

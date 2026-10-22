@@ -27,7 +27,9 @@ export const makeFakeDb = (
           .filter((v) => v.id === id)
           .toSorted((a, b) => a.version - b.version),
       ),
+    listPapers: () => unsupported("listPapers"),
     upsertFromOai: () => unsupported("upsertFromOai"),
+    upsertManyFromOai: () => unsupported("upsertManyFromOai"),
     markTreeStatus: (id, version, status, info) =>
       Effect.sync(() => {
         calls.push({ method: "markTreeStatus", args: [id, version, status, info] });
@@ -41,6 +43,7 @@ export const makeFakeDb = (
         if (row !== undefined) row.inferredStatus = status;
       }),
     recordHarvestRun: () => unsupported("recordHarvestRun"),
+    completedHarvestDays: () => unsupported("completedHarvestDays"),
     finishHarvestRun: () => unsupported("finishHarvestRun"),
   });
   return { calls, versionRows, layer: Layer.succeed(Db, service) };

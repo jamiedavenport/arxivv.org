@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   date,
   index,
@@ -56,7 +57,13 @@ export const paperVersions = pgTable(
     inferredModel: text("inferred_model"),
     inferredPrompt: text("inferred_prompt"),
   },
-  (t) => [primaryKey({ columns: [t.id, t.version] }), index("paper_versions_id_idx").on(t.id)],
+  (t) => [
+    primaryKey({ columns: [t.id, t.version] }),
+    index("paper_versions_id_idx").on(t.id),
+    index("paper_versions_v1_submitted_at_idx")
+      .on(t.submittedAt)
+      .where(sql`${t.version} = 1`),
+  ],
 );
 
 export const harvestRuns = pgTable("harvest_runs", {

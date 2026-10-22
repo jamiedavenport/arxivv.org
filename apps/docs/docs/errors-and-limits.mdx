@@ -2,7 +2,7 @@
 title: Errors and limits
 description: Problem Details errors with stable codes, the per-IP rate limit, and the headers that come with them.
 sidebar:
-  order: 9
+  order: 10
 ---
 
 ## Errors
@@ -20,14 +20,15 @@ Errors use [Problem Details](https://www.rfc-editor.org/rfc/rfc9457) (RFC 9457) 
 }
 ```
 
-| Code           | Status | Meaning                                                                       |
-| -------------- | ------ | ----------------------------------------------------------------------------- |
-| `invalid-id`   | 400    | The path looks like a paper route but does not contain a valid paper ID       |
-| `not-found`    | 404    | No such paper, version, section, figure or asset (assets: not mirrored yet)   |
-| `no-html`      | 422    | arXiv has no HTML for this version, so no tree can be built                   |
-| `rate-limited` | 429    | Rate limit exceeded; see `Retry-After`                                        |
-| `build-failed` | 500    | The tree could not be built, or another internal error                        |
-| `upstream`     | 502    | arXiv returned an error or rate-limited us during a build, or was unreachable |
+| Code            | Status | Meaning                                                                       |
+| --------------- | ------ | ----------------------------------------------------------------------------- |
+| `invalid-id`    | 400    | The path looks like a paper route but does not contain a valid paper ID       |
+| `invalid-query` | 400    | A query parameter is missing or malformed (`/papers.json`)                    |
+| `not-found`     | 404    | No such paper, version, section, figure or asset (assets: not mirrored yet)   |
+| `no-html`       | 422    | arXiv has no HTML for this version, so no tree can be built                   |
+| `rate-limited`  | 429    | Rate limit exceeded; see `Retry-After`                                        |
+| `build-failed`  | 500    | The tree could not be built, or another internal error                        |
+| `upstream`      | 502    | arXiv returned an error or rate-limited us during a build, or was unreachable |
 
 - Match on `code` (or the code in `type`), not on `title` or `detail`. Codes are stable within a [schema major](/json#compatibility).
 - Error responses carry `X-Arxivv-Schema`, `Vary: Prefer` and `Cache-Control: no-store`.

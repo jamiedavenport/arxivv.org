@@ -3,57 +3,63 @@
 Technical decisions for arXivv. Newest at the bottom. Change a decision by
 adding a new entry that supersedes it.
 
-| #   | Date       | Decision                                      | Status            |
-| --- | ---------- | --------------------------------------------- | ----------------- |
-| 1   | 2026-10-14 | Drop-in API + own formats                     | Accepted          |
-| 2   | 2026-10-14 | Cloudflare                                    | Accepted          |
-| 3   | 2026-10-14 | R2 as artifact store                          | Accepted          |
-| 4   | 2026-10-14 | Postgres via Hyperdrive                       | Accepted          |
-| 5   | 2026-10-14 | TypeScript first                              | Accepted          |
-| 6   | 2026-10-14 | One pipeline, many triggers                   | Accepted          |
-| 7   | 2026-10-14 | On-demand prototype                           | Superseded by 22  |
-| 8   | 2026-10-14 | Claude for inferred metadata                  | Accepted          |
-| 9   | 2026-10-14 | Monorepo toolchain                            | Accepted          |
-| 10  | 2026-10-14 | Effect + Alchemy + Axiom                      | Accepted          |
-| 11  | 2026-10-14 | Hono + Drizzle                                | Accepted          |
-| 12  | 2026-10-14 | Anthropic SDK, no AI framework                | Accepted          |
-| 13  | 2026-10-14 | Stateless MCP server                          | Accepted          |
-| 14  | 2026-10-14 | Document tree as canonical format             | Accepted          |
-| 15  | 2026-10-14 | Overview in one call                          | Accepted          |
-| 16  | 2026-10-14 | Figures for every model                       | Accepted          |
-| 17  | 2026-10-14 | Effect v4                                     | Accepted          |
-| 18  | 2026-10-14 | Neon Postgres                                 | Accepted          |
-| 19  | 2026-10-14 | Docs site via Blume                           | Accepted          |
-| 20  | 2026-10-14 | Tree sources and converters                   | Accepted          |
-| 21  | 2026-10-14 | Storage layers                                | Accepted          |
-| 22  | 2026-10-14 | Production, on-demand                         | Accepted          |
-| 23  | 2026-10-14 | JSON compatibility                            | Amended by 36     |
-| 24  | 2026-10-14 | Version semantics                             | Accepted          |
-| 25  | 2026-10-14 | Open access, ready to limit                   | Amended by 34, 36 |
-| 26  | 2026-10-14 | First-request behaviour                       | Accepted          |
-| 27  | 2026-10-14 | Quality score                                 | Accepted          |
-| 28  | 2026-10-14 | API contract                                  | Accepted          |
-| 29  | 2026-10-14 | Environments and CI/CD                        | Amended by 35     |
-| 30  | 2026-10-14 | Testing                                       | Accepted          |
-| 31  | 2026-10-14 | Service targets and alerting                  | Amended by 34     |
-| 32  | 2026-10-14 | Monorepo layout                               | Accepted          |
-| 33  | 2026-10-14 | Secrets in Infisical                          | Amended by 35     |
-| 34  | 2026-10-14 | No Claude spending cap                        | Accepted          |
-| 35  | 2026-10-14 | Local + production only                       | Accepted          |
-| 36  | 2026-10-14 | Launch limits                                 | Accepted          |
-| 37  | 2026-10-14 | Single Axiom dataset                          | Accepted          |
-| 38  | 2026-10-14 | arXiv client identity                         | Accepted          |
-| 39  | 2026-10-14 | v1 sources: arXiv HTML only                   | Accepted          |
-| 40  | 2026-10-14 | latexml-oxide for the fallback                | Accepted          |
-| 41  | 2026-10-14 | Toolchain versions (amends 9)                 | Accepted          |
-| 42  | 2026-10-14 | Drizzle + pg, Effect wrapper                  | Accepted          |
-| 43  | 2026-10-14 | Workers Cache for responses                   | Accepted          |
-| 44  | 2026-10-14 | Coalescing and arXiv gate via Durable Objects | Accepted          |
-| 45  | 2026-10-14 | Approximate token counts                      | Accepted          |
-| 46  | 2026-10-14 | Alchemy state and auth                        | Accepted          |
-| 47  | 2026-10-14 | Effect v4 conventions                         | Accepted          |
-| 48  | 2026-10-14 | MCP on its own host                           | Accepted          |
-| 49  | 2026-10-14 | Flat migrations directory                     | Accepted          |
+| #   | Date       | Decision                                           | Status            |
+| --- | ---------- | -------------------------------------------------- | ----------------- |
+| 1   | 2026-10-14 | Drop-in API + own formats                          | Accepted          |
+| 2   | 2026-10-14 | Cloudflare                                         | Accepted          |
+| 3   | 2026-10-14 | R2 as artifact store                               | Accepted          |
+| 4   | 2026-10-14 | Postgres via Hyperdrive                            | Accepted          |
+| 5   | 2026-10-14 | TypeScript first                                   | Accepted          |
+| 6   | 2026-10-14 | One pipeline, many triggers                        | Accepted          |
+| 7   | 2026-10-14 | On-demand prototype                                | Superseded by 22  |
+| 8   | 2026-10-14 | Claude for inferred metadata                       | Accepted          |
+| 9   | 2026-10-14 | Monorepo toolchain                                 | Accepted          |
+| 10  | 2026-10-14 | Effect + Alchemy + Axiom                           | Accepted          |
+| 11  | 2026-10-14 | Hono + Drizzle                                     | Accepted          |
+| 12  | 2026-10-14 | Anthropic SDK, no AI framework                     | Accepted          |
+| 13  | 2026-10-14 | Stateless MCP server                               | Accepted          |
+| 14  | 2026-10-14 | Document tree as canonical format                  | Accepted          |
+| 15  | 2026-10-14 | Overview in one call                               | Accepted          |
+| 16  | 2026-10-14 | Figures for every model                            | Accepted          |
+| 17  | 2026-10-14 | Effect v4                                          | Accepted          |
+| 18  | 2026-10-14 | Neon Postgres                                      | Accepted          |
+| 19  | 2026-10-14 | Docs site via Blume                                | Accepted          |
+| 20  | 2026-10-14 | Tree sources and converters                        | Accepted          |
+| 21  | 2026-10-14 | Storage layers                                     | Accepted          |
+| 22  | 2026-10-14 | Production, on-demand                              | Accepted          |
+| 23  | 2026-10-14 | JSON compatibility                                 | Amended by 36     |
+| 24  | 2026-10-14 | Version semantics                                  | Amended by 55     |
+| 25  | 2026-10-14 | Open access, ready to limit                        | Amended by 34, 36 |
+| 26  | 2026-10-14 | First-request behaviour                            | Accepted          |
+| 27  | 2026-10-14 | Quality score                                      | Accepted          |
+| 28  | 2026-10-14 | API contract                                       | Accepted          |
+| 29  | 2026-10-14 | Environments and CI/CD                             | Amended by 35     |
+| 30  | 2026-10-14 | Testing                                            | Accepted          |
+| 31  | 2026-10-14 | Service targets and alerting                       | Amended by 34     |
+| 32  | 2026-10-14 | Monorepo layout                                    | Accepted          |
+| 33  | 2026-10-14 | Secrets in Infisical                               | Amended by 35     |
+| 34  | 2026-10-14 | No Claude spending cap                             | Accepted          |
+| 35  | 2026-10-14 | Local + production only                            | Accepted          |
+| 36  | 2026-10-14 | Launch limits                                      | Accepted          |
+| 37  | 2026-10-14 | Single Axiom dataset                               | Accepted          |
+| 38  | 2026-10-14 | arXiv client identity                              | Accepted          |
+| 39  | 2026-10-14 | v1 sources: arXiv HTML only                        | Accepted          |
+| 40  | 2026-10-14 | latexml-oxide for the fallback                     | Accepted          |
+| 41  | 2026-10-14 | Toolchain versions (amends 9)                      | Accepted          |
+| 42  | 2026-10-14 | Drizzle + pg, Effect wrapper                       | Accepted          |
+| 43  | 2026-10-14 | Workers Cache for responses                        | Accepted          |
+| 44  | 2026-10-14 | Coalescing and arXiv gate via Durable Objects      | Accepted          |
+| 45  | 2026-10-14 | Approximate token counts                           | Accepted          |
+| 46  | 2026-10-14 | Alchemy state and auth                             | Accepted          |
+| 47  | 2026-10-14 | Effect v4 conventions                              | Accepted          |
+| 48  | 2026-10-14 | MCP on its own host                                | Accepted          |
+| 49  | 2026-10-14 | Flat migrations directory                          | Accepted          |
+| 50  | 2026-10-14 | Hyperdrive query cache off                         | Accepted          |
+| 51  | 2026-10-14 | Production launch notes                            | Accepted          |
+| 52  | 2026-10-15 | Root page and independence notice                  | Accepted          |
+| 53  | 2026-10-15 | Response cache resets on deploy                    | Accepted          |
+| 54  | 2026-10-20 | Host-dependent responses stay out of Workers Cache | Accepted          |
+| 55  | 2026-10-22 | Papers by date, from a harvested window            | Accepted          |
 
 ## 1. Drop-in API + own formats
 
@@ -723,3 +729,40 @@ arxivv.org homepage for about an hour.
 **Why:** Workers Cache has no option to add the hostname to the key. Proxied
 traffic now always reaches the Worker and the `proxy` gate bucket; arXiv's own
 CDN still absorbs repeat requests.
+
+## 55. Papers by date, from a harvested window
+
+Amends decision 24's harvest schedule and starts the "search" item deferred in
+decision 22, scoped to one use case: list papers submitted between two dates,
+with rough metadata.
+
+- `GET /papers.json?from=&to=` (and MCP `search_papers`) reads Postgres only and
+  never builds. It filters on the v1 `submitted_at`, newest first, keyset-paged.
+  Each entry carries arXiv metadata, the abstract and a `withdrawn` flag.
+- Coverage is a harvested window, not on-demand. The daily cron moves to
+  04:00 UTC and harvests today. An hourly cron (`:05`) harvests the newest day
+  without a complete run: yesterday just after midnight, then one missing day
+  per hour back to `COVERAGE_FROM` (2026-07-24, 90 days before launch). Responses
+  state `coverage.from`.
+- The harvest upserts each OAI page in bulk (`upsertManyFromOai`: one
+  transaction and three statements per 500 records) instead of one connection
+  and transaction per record. Per-record upserts took ~75 ms each: the
+  2026-10-15 run took 10 minutes for 8,164 records, and every weekday run after
+  it was killed at the 15-minute cron limit without logging, so those days were
+  missing. The backfill re-harvests them.
+- One day per invocation keeps each run well inside the cron CPU, wall-time
+  and subrequest limits.
+- A day counts as harvested when an `ok` run for it started after the day ended
+  (UTC). The backfill therefore also repairs days whose daily run failed.
+- Filtering on the v1 date, not the announcement date: arXivRaw has no
+  announcement date, and OAI-PMH datestamps move whenever a record is edited.
+- Withdrawn follows arxiv-browse: the latest version has source flag `I` or
+  size `0kb`.
+- New error code `invalid-query` (400) for bad parameters.
+
+**Why:** arXiv announces at 20:00 US Eastern and OAI-PMH carries the batch from
+about 22:30, under the current UTC datestamp. The old 03:00 run harvested only
+the previous UTC day, so each batch arrived a day late, and in winter 03:00 UTC
+is before the update. Fetching missing days on request would add arXiv latency
+and day tracking to the request path; a fixed window is simpler. The full
+history can follow by moving `COVERAGE_FROM`.

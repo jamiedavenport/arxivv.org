@@ -16,8 +16,8 @@ curl https://arxivv.org/1706.03762/outline.json    # one-call overview for agent
 curl https://arxivv.org/1706.03762/sections/S3.2.md
 ```
 
-MCP server: `https://arxivv.org/mcp` (stateless; tools `outline`, `read`, `cite`,
-`references`, `figure`, `equation`, `search_paper`).
+MCP server: `https://arxivv.org/mcp` (stateless; tools `search_papers`, `outline`,
+`read`, `cite`, `references`, `figure`, `equation`, `search_paper`).
 
 - **Drop-in:** swap `arxiv.org` for `arxivv.org` in any URL or client. Everything keeps working.
 - **Our formats:** add an extension to a paper ID: `arxivv.org/1706.03762.md`.
@@ -78,27 +78,28 @@ separately, so each can be rebuilt without the others.
 Rule: `/<paper>.<format>`, with `md`, `json` or `txt`. Parts of a paper live
 under `/<paper>/`, addressed by anchor or slug.
 
-| Resource         | URL                                              |
-| ---------------- | ------------------------------------------------ |
-| Markdown         | `arxivv.org/1706.03762.md`                       |
-| JSON             | `arxivv.org/1706.03762.json`                     |
-| Plain text       | `arxivv.org/1706.03762.txt`                      |
-| Version          | `arxivv.org/1706.03762v7.md`                     |
-| Metadata         | `arxivv.org/1706.03762/metadata.json`            |
-| Overview         | `arxivv.org/1706.03762/outline.json`             |
-| Section          | `arxivv.org/1706.03762/sections/S3.2.md`         |
-| Section by slug  | `arxivv.org/1706.03762/sections/introduction.md` |
-| References       | `arxivv.org/1706.03762/references.json`          |
-| Figures & tables | `arxivv.org/1706.03762/figures.json`             |
-| Figure           | `arxivv.org/1706.03762/figures/F2.json`          |
-| Version diff     | `arxivv.org/1706.03762/v1..v7.diff`              |
-| Listings         | `arxivv.org/list/cs.AI/new.json`                 |
-| Search           | `arxivv.org/search.json?q=attention`             |
-| Feeds            | `arxivv.org/feed/cs.AI.json`                     |
-| MCP server       | `arxivv.org/mcp`                                 |
-| Docs             | `docs.arxivv.org`                                |
-| llms.txt         | `arxivv.org/llms.txt`                            |
-| Bulk dumps       | `arxivv.org/bulk`                                |
+| Resource         | URL                                                    |
+| ---------------- | ------------------------------------------------------ |
+| Markdown         | `arxivv.org/1706.03762.md`                             |
+| JSON             | `arxivv.org/1706.03762.json`                           |
+| Plain text       | `arxivv.org/1706.03762.txt`                            |
+| Version          | `arxivv.org/1706.03762v7.md`                           |
+| Metadata         | `arxivv.org/1706.03762/metadata.json`                  |
+| Papers by date   | `arxivv.org/papers.json?from=2026-10-20&to=2026-10-21` |
+| Overview         | `arxivv.org/1706.03762/outline.json`                   |
+| Section          | `arxivv.org/1706.03762/sections/S3.2.md`               |
+| Section by slug  | `arxivv.org/1706.03762/sections/introduction.md`       |
+| References       | `arxivv.org/1706.03762/references.json`                |
+| Figures & tables | `arxivv.org/1706.03762/figures.json`                   |
+| Figure           | `arxivv.org/1706.03762/figures/F2.json`                |
+| Version diff     | `arxivv.org/1706.03762/v1..v7.diff`                    |
+| Listings         | `arxivv.org/list/cs.AI/new.json`                       |
+| Search           | `arxivv.org/search.json?q=attention`                   |
+| Feeds            | `arxivv.org/feed/cs.AI.json`                           |
+| MCP server       | `arxivv.org/mcp`                                       |
+| Docs             | `docs.arxivv.org`                                      |
+| llms.txt         | `arxivv.org/llms.txt`                                  |
+| Bulk dumps       | `arxivv.org/bulk`                                      |
 
 ## Features
 
@@ -148,7 +149,8 @@ plus results give us leaderboards that are hard to replicate.
 **Access**
 
 - MCP server built on the document tree: `outline`, `read`, `cite`,
-  `references`, `figure`, `equation`, `search_paper`.
+  `references`, `figure`, `equation`, `search_paper`, plus `search_papers` to
+  list papers by submission date.
 - Overview in one call: `outline` returns title, TL;DR, contributions, section
   tree with anchors and token counts, and figure and table list. Agents then
   fetch only the sections and figures they need (~3K tokens vs ~15K for the

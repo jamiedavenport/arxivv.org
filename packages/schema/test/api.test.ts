@@ -128,6 +128,7 @@ describe("other API schemas", () => {
   it("maps error codes to HTTP statuses", () => {
     expect(problemStatus).toEqual({
       "invalid-id": 400,
+      "invalid-query": 400,
       "not-found": 404,
       "no-html": 422,
       "rate-limited": 429,

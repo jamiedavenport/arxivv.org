@@ -76,7 +76,7 @@ export const Edge = Cloudflare.Worker(
       compatibility: COMPATIBILITY,
       observability: OBSERVABILITY,
       cache: { enabled: true, crossVersionCache: false }, // fresh response cache per deploy (decision 53)
-      crons: ["0 3 * * *"],
+      crons: ["0 4 * * *", "5 * * * *"], // daily harvest, backfill (apps/edge/src/harvest.ts)
       ...(yield* prodDomain("arxivv.org", [
         "export.arxivv.org",
         "oaipmh.arxivv.org",

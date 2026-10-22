@@ -2,11 +2,15 @@
 title: Changelog
 description: Changes to arXivv's routes, formats, schema, MCP tools and limits.
 sidebar:
-  order: 10
+  order: 11
 ---
 
 ## Unreleased
 
+- New `/papers.json?from=&to=` (`PapersJson`): papers first submitted between two dates, newest first, with metadata and abstracts. Optional `category`, `limit` and `cursor`. Complete from 2026-07-24.
+- New MCP tool `search_papers` with the same parameters.
+- New error code `invalid-query` (400) for bad query parameters.
+- The daily harvest runs at 04:00 UTC and harvests the current day, so last night's announcements appear the same morning. An hourly backfill completes the previous day and fills missed days.
 - Proxied arXiv responses and the root page are `Cache-Control: private`. Fixes alias hosts' responses being served on other hosts.
 - New `/<paper>/metadata.json` (`MetadataJson`): arXiv metadata and URLs without building; `build` and `inferred` appear once the tree exists. `Prefer` is ignored.
 - MCP `cite` returns `{ text, url, anchor }`; `url` no longer has a `#fragment`.

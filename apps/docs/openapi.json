@@ -18,6 +18,10 @@
     {
       "name": "Parts",
       "description": "Parts of a paper under `/{idv}/`."
+    },
+    {
+      "name": "Discovery",
+      "description": "Find papers: `/papers.json`."
     }
   ],
   "paths": {
@@ -789,6 +793,98 @@
           }
         }
       }
+    },
+    "/papers.json": {
+      "get": {
+        "operationId": "listPapers",
+        "tags": ["Discovery"],
+        "summary": "Papers by submission date",
+        "description": "arXiv metadata and abstracts for papers whose v1 was submitted between `from` and `to` (UTC, inclusive), newest first. Served from the daily OAI-PMH harvest; never builds papers. `coverage.from` is the first date the listing is complete for.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "First v1 submission date, `YYYY-MM-DD` (UTC).",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Last v1 submission date, `YYYY-MM-DD` (UTC), inclusive.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "description": "Only papers listed in this arXiv category, e.g. `cs.CL`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Papers per page. Default 25.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "Opaque cursor from a previous page's `next`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Arxivv-Schema": {
+                "$ref": "#/components/headers/X-Arxivv-Schema"
+              },
+              "Cache-Control": {
+                "description": "`public, max-age=600`.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "public, max-age=600"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PapersJson"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidQuery"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "$ref": "#/components/responses/Upstream"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1005,6 +1101,24 @@
               "detail": "Invalid paper ID",
               "instance": "/1706.03762v7.md",
               "code": "invalid-id"
+            }
+          }
+        }
+      },
+      "InvalidQuery": {
+        "description": "Invalid query parameter",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "https://arxivv.org/errors/invalid-query",
+              "title": "Invalid query",
+              "status": 400,
+              "detail": "Invalid query parameter",
+              "instance": "/1706.03762v7.md",
+              "code": "invalid-query"
             }
           }
         }
@@ -2557,9 +2671,136 @@
         "additionalProperties": true,
         "description": "Figures and tables: `/{idv}/figures.json`"
       },
+      "Version_1": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 9007199254740991,
+        "description": "Latest known version"
+      },
+      "PaperSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/PaperId"
+          },
+          "version": {
+            "$ref": "#/components/schemas/Version_1"
+          },
+          "submittedAt": {
+            "type": "string",
+            "description": "v1 submission time, ISO 8601"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Submission time of the latest version, ISO 8601"
+          },
+          "title": {
+            "type": "string"
+          },
+          "authors": {
+            "type": "string",
+            "description": "Author list as given by arXiv"
+          },
+          "abstract": {
+            "type": "string"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "primaryCategory": {
+            "type": "string"
+          },
+          "license": {
+            "type": "string"
+          },
+          "doi": {
+            "type": "string"
+          },
+          "journalRef": {
+            "type": "string"
+          },
+          "comments": {
+            "type": "string"
+          },
+          "withdrawn": {
+            "type": "boolean",
+            "description": "The latest version is a withdrawal"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "submittedAt",
+          "updatedAt",
+          "title",
+          "authors",
+          "abstract",
+          "categories",
+          "primaryCategory",
+          "withdrawn"
+        ],
+        "additionalProperties": true,
+        "description": "One paper in a listing"
+      },
+      "PapersJson": {
+        "type": "object",
+        "properties": {
+          "schema": {
+            "type": "number",
+            "enum": [1],
+            "description": "Major schema version"
+          },
+          "from": {
+            "type": "string",
+            "description": "UTC date, `YYYY-MM-DD`"
+          },
+          "to": {
+            "type": "string",
+            "description": "UTC date, `YYYY-MM-DD`"
+          },
+          "category": {
+            "type": "string"
+          },
+          "coverage": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string",
+                "description": "Earliest v1 submission date the listing is complete for"
+              }
+            },
+            "required": ["from"],
+            "additionalProperties": true
+          },
+          "papers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaperSummary"
+            }
+          },
+          "next": {
+            "type": "string",
+            "description": "Path of the next page; absent on the last page"
+          }
+        },
+        "required": ["schema", "from", "to", "coverage", "papers"],
+        "additionalProperties": true,
+        "description": "Papers first submitted between two dates, newest first: `/papers.json`"
+      },
       "ErrorCode": {
         "type": "string",
-        "enum": ["not-found", "invalid-id", "no-html", "upstream", "build-failed", "rate-limited"],
+        "enum": [
+          "not-found",
+          "invalid-id",
+          "invalid-query",
+          "no-html",
+          "upstream",
+          "build-failed",
+          "rate-limited"
+        ],
         "description": "Machine-readable error code"
       },
       "Problem": {

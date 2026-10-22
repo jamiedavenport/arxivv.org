@@ -32,6 +32,12 @@ const wait = z
     "Seconds to wait (max 60) for AI-inferred fields (TL;DR, contributions, paper type) if they are still `pending`. Omit to return immediately.",
   );
 
+const date = (what: string) =>
+  z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/u)
+    .describe(`${what} v1 submission date, \`YYYY-MM-DD\` (UTC), inclusive.`);
+
 const text = (value: string): CallToolResult => ({ content: [{ type: "text", text: value }] });
 const json = (value: unknown): CallToolResult => text(JSON.stringify(value, null, 2));
 const failure = (detail: string): CallToolResult => ({
@@ -50,26 +56,38 @@ const parseRef = (input: string): Effect.Effect<PaperRef, ToolError> => {
     : Effect.succeed(ref);
 };
 
-const tool = <A>(
+const handle = <A>(
   name: string,
-  input: string,
-  body: (ref: PaperRef) => Effect.Effect<A, EdgeError | ToolError, Edge>,
+  effect: Effect.Effect<A, EdgeError | ToolError, Edge>,
   render: (value: A) => CallToolResult,
 ): Effect.Effect<CallToolResult, never, Edge> =>
-  parseRef(input).pipe(
-    Effect.tap((ref) =>
-      Effect.annotateCurrentSpan({
-        "arxiv.id": ref.id,
-        ...(ref.version === undefined ? {} : { "arxiv.version": ref.version }),
-      }),
-    ),
-    Effect.flatMap(body),
+  effect.pipe(
     Effect.map(render),
     Effect.catchTags({
       EdgeError: (error) => Effect.succeed(failure(`${error.code}: ${error.detail}`)),
       ToolError: (error) => Effect.succeed(failure(error.detail)),
     }),
     Effect.withSpan("mcp.tool", { attributes: { "mcp.tool": name } }),
+  );
+
+const tool = <A>(
+  name: string,
+  input: string,
+  body: (ref: PaperRef) => Effect.Effect<A, EdgeError | ToolError, Edge>,
+  render: (value: A) => CallToolResult,
+): Effect.Effect<CallToolResult, never, Edge> =>
+  handle(
+    name,
+    parseRef(input).pipe(
+      Effect.tap((ref) =>
+        Effect.annotateCurrentSpan({
+          "arxiv.id": ref.id,
+          ...(ref.version === undefined ? {} : { "arxiv.version": ref.version }),
+        }),
+      ),
+      Effect.flatMap(body),
+    ),
+    render,
   );
 
 const annotateVersion = (version: number) =>
@@ -347,6 +365,40 @@ export const makeServer = (run: Run, version: string): McpServer => {
                 .map(({ result }) => result);
             }),
           json,
+        ),
+      ),
+  );
+
+  server.registerTool(
+    "search_papers",
+    {
+      title: "Papers by submission date",
+      description:
+        "Lists arXiv papers whose first version was submitted between `from` and `to` (UTC dates, inclusive), newest first, optionally in one category. Returns JSON `{ from, to, coverage, papers, cursor? }`: each paper has id, latest version, submission times, title, authors, abstract, categories and a `withdrawn` flag. Listings are complete from `coverage.from` onwards. Pass `cursor` back for the next page. Never builds papers; call `outline` on the ones worth reading.",
+      inputSchema: z.object({
+        from: date("First"),
+        to: date("Last"),
+        category: z.string().min(1).optional().describe("arXiv category, e.g. `cs.CL`."),
+        limit: z
+          .number()
+          .int()
+          .min(1)
+          .max(100)
+          .optional()
+          .describe("Papers per page, 1–100. Default 25."),
+        cursor: z.string().min(1).optional().describe("`cursor` from the previous page."),
+      }),
+      annotations: readOnly,
+    },
+    (query) =>
+      run(
+        handle(
+          "search_papers",
+          Edge.use((edge) => edge.papers(query)),
+          ({ next, ...page }) => {
+            const cursor = next && new URL(next, CANONICAL).searchParams.get("cursor");
+            return json(cursor ? { ...page, cursor } : page);
+          },
         ),
       ),
   );

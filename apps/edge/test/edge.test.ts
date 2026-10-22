@@ -4,7 +4,9 @@ import {
   waitOnExecutionContext,
 } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
+import { Effect } from "effect";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { BACKFILL_CRON, COVERAGE_FROM, DAILY_CRON } from "../src/harvest.ts";
 import worker from "../src/index.ts";
 import { BODY_NAMES } from "../src/openapi.ts";
 import { setDbLayer } from "../src/runtime.ts";
@@ -22,6 +24,35 @@ const get = (path: string, headers: Record<string, string> = {}) =>
 /** A service-binding request: no `cf-connecting-ip`, only the forwarded client IP. */
 const viaBinding = (ip: string) =>
   exports.default.fetch("https://arxivv.org/health", { headers: { "X-Arxivv-Client-Ip": ip } });
+
+/** The `n`th day of the harvest window, as `YYYY-MM-DD`. */
+const day = (n: number) => new Date(Date.UTC(2026, 6, 24 + n)).toISOString().slice(0, 10);
+
+const seedPaper = (id: string, categories: string[], submitted: number[]) =>
+  fakeDb.service.upsertFromOai({
+    id,
+    title: `Paper ${id}`,
+    authors: "Ada Lovelace, Alan Turing",
+    abstract: `Abstract of ${id}.`,
+    categories,
+    versions: submitted.map((at, i) => ({
+      version: i + 1,
+      submittedAt: new Date(at),
+      ...(id === "2609.00003" && i === 1 ? { sourceType: "I", size: "0kb" } : {}),
+    })),
+  });
+
+/** Run the scheduled handler; returns the purge spy and the ListRecords requests it made. */
+const schedule = async (cron: string, scheduledTime: number) => {
+  const purge = vi.fn<CacheContext["purge"]>(async () => ({ success: true, errors: [] }));
+  const ctx = createExecutionContext();
+  Object.defineProperty(ctx, "cache", { value: { purge, invalidate: purge } });
+  const before = arxiv.received.length;
+  await worker.scheduled(createScheduledController({ scheduledTime, cron }), env, ctx);
+  await waitOnExecutionContext(ctx);
+  const list = arxiv.received.slice(before).filter((r) => r.url.includes("verb=ListRecords"));
+  return { purge, list };
+};
 
 beforeAll(async () => {
   await setDbLayer(fakeDb.layer);
@@ -437,34 +468,126 @@ describe("ArxivGate", () => {
 });
 
 describe("harvest", () => {
-  it("upserts yesterday's records and purges papers that gained versions", async () => {
+  it("upserts today's records and purges papers that gained versions", async () => {
     const versions = fakeDb.versions.get("1706.03762") ?? [];
     fakeDb.versions.set(
       "1706.03762",
       versions.filter((v) => v.version <= 5),
     );
-    const purge = vi.fn<CacheContext["purge"]>(async () => ({
-      success: true,
-      errors: [],
-    }));
-    const ctx = createExecutionContext();
-    Object.defineProperty(ctx, "cache", { value: { purge, invalidate: purge } });
-    await worker.scheduled(
-      createScheduledController({ scheduledTime: Date.UTC(2026, 9, 14, 3), cron: "0 3 * * *" }),
-      env,
-      ctx,
-    );
-    await waitOnExecutionContext(ctx);
-    const list = arxiv.received.filter((r) => r.url.includes("verb=ListRecords"));
+    const { purge, list } = await schedule(DAILY_CRON, Date.UTC(2026, 9, 14, 4));
     expect(list).toHaveLength(2);
-    expect(list[0]?.url).toContain("from=2026-10-13");
-    expect(list[0]?.url).toContain("until=2026-10-13");
+    expect(list[0]?.url).toContain("from=2026-10-14&until=2026-10-14");
     expect(list[1]?.url).toContain("resumptionToken=page-2");
     expect(purge).toHaveBeenCalledWith({ tags: ["paper:1706.03762"] });
-    expect(fakeDb.runs.at(-1)).toMatchObject({
-      fromDate: "2026-10-13",
-      status: "ok",
-      records: 2,
+    expect(fakeDb.runs.at(-1)).toMatchObject({ fromDate: "2026-10-14", status: "ok", records: 2 });
+  });
+
+  it("backfills the newest day without a complete run, then stops", async () => {
+    const now = Date.UTC(2026, 9, 22, 0, 10);
+    expect(day(0)).toBe(COVERAGE_FROM);
+    for (let n = 0; day(n) <= "2026-10-21"; n++) {
+      if (day(n) === "2026-09-30") continue;
+      fakeDb.runs.push({
+        id: fakeDb.runs.length + 1,
+        fromDate: day(n),
+        untilDate: day(n),
+        records: 1,
+        status: day(n) === "2026-10-21" ? "failed" : "ok",
+        startedAt: new Date(Date.parse(day(n)) + 86_400_000 + 4 * 3_600_000),
+        finishedAt: null,
+        error: null,
+      });
+    }
+
+    const first = await schedule(BACKFILL_CRON, now);
+    expect(first.list[0]?.url).toContain("from=2026-10-21");
+    const second = await schedule(BACKFILL_CRON, now);
+    expect(second.list[0]?.url).toContain("from=2026-09-30");
+    expect(fakeDb.runs.at(-1)).toMatchObject({ fromDate: "2026-09-30", status: "ok" });
+    const third = await schedule(BACKFILL_CRON, now);
+    expect(third.list).toHaveLength(0);
+  });
+});
+
+describe("/papers.json", () => {
+  beforeAll(async () => {
+    await Effect.runPromise(
+      Effect.all([
+        seedPaper("2609.00001", ["cs.CL"], [Date.UTC(2026, 8, 1, 9)]),
+        seedPaper("2609.00002", ["cs.LG", "cs.CL"], [Date.UTC(2026, 8, 2, 9)]),
+        seedPaper("2609.00003", ["math.AG"], [Date.UTC(2026, 8, 2, 9), Date.UTC(2026, 8, 20)]),
+        seedPaper("2609.00004", ["cs.CL"], [Date.UTC(2026, 8, 3, 23, 59)]),
+        seedPaper("2609.00005", ["cs.CL"], [Date.UTC(2026, 8, 4)]),
+      ]),
+    );
+  });
+
+  it("lists papers first submitted in the range, newest first, with abstracts", async () => {
+    const res = await get("/papers.json?from=2026-09-01&to=2026-09-03");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toBe("public, max-age=600");
+    expect(res.headers.get("X-Arxivv-Schema")).toBe("1");
+    const body: any = await res.json();
+    expect(body).toMatchObject({
+      schema: 1,
+      from: "2026-09-01",
+      to: "2026-09-03",
+      coverage: { from: COVERAGE_FROM },
     });
+    expect(body.next).toBeUndefined();
+    expect(body.papers.map((p: any) => p.id)).toEqual([
+      "2609.00004",
+      "2609.00003",
+      "2609.00002",
+      "2609.00001",
+    ]);
+    expect(body.papers[1]).toEqual({
+      id: "2609.00003",
+      version: 2,
+      submittedAt: "2026-09-02T09:00:00.000Z",
+      updatedAt: "2026-09-20T00:00:00.000Z",
+      title: "Paper 2609.00003",
+      authors: "Ada Lovelace, Alan Turing",
+      abstract: "Abstract of 2609.00003.",
+      categories: ["math.AG"],
+      primaryCategory: "math.AG",
+      withdrawn: true,
+    });
+    expect(body.papers[0].withdrawn).toBe(false);
+  });
+
+  it("filters by category and pages with next", async () => {
+    const first: any = await (
+      await get("/papers.json?from=2026-09-01&to=2026-09-30&category=cs.CL&limit=2")
+    ).json();
+    expect(first.category).toBe("cs.CL");
+    expect(first.papers.map((p: any) => p.id)).toEqual(["2609.00005", "2609.00004"]);
+    expect(first.next).toMatch(
+      /^\/papers\.json\?from=2026-09-01&to=2026-09-30&category=cs.CL&limit=2&cursor=/u,
+    );
+    const second: any = await (await get(first.next)).json();
+    expect(second.papers.map((p: any) => p.id)).toEqual(["2609.00002", "2609.00001"]);
+    expect(second.next).toBeUndefined();
+  });
+
+  it("rejects bad queries with 400 invalid-query", async () => {
+    const queries = [
+      "",
+      "from=2026-09-01",
+      "from=2026-09-31&to=2026-10-01",
+      "from=2026-09-05&to=2026-09-01",
+      "from=2026-09-01&to=2026-09-02&limit=0",
+      "from=2026-09-01&to=2026-09-02&limit=101",
+      "from=2026-09-01&to=2026-09-02&cursor=nope",
+    ];
+    const responses = await Promise.all(queries.map((query) => get(`/papers.json?${query}`)));
+    for (const res of responses) {
+      expect(res.status).toBe(400);
+      expect(res.headers.get("Content-Type")).toBe("application/problem+json");
+    }
+    const bodies = await Promise.all(responses.map((res) => res.json()));
+    for (const body of bodies) {
+      expect(body).toMatchObject({ code: "invalid-query", title: "Invalid query" });
+    }
   });
 });

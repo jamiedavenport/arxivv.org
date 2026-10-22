@@ -78,7 +78,7 @@ describe("http", () => {
 });
 
 describe("tools/list", () => {
-  it("lists the seven tools with input schemas", async () => {
+  it("lists the eight tools with input schemas", async () => {
     const { result } = await rpc("tools/list", {});
     const tools: Array<{ name: string; description: string; inputSchema: any }> = result.tools;
     expect(tools.map((t) => t.name).toSorted()).toEqual([
@@ -89,11 +89,12 @@ describe("tools/list", () => {
       "read",
       "references",
       "search_paper",
+      "search_papers",
     ]);
     for (const tool of tools) {
       expect(tool.description).toContain(tool.name === "outline" ? "Start here" : "");
       expect(tool.inputSchema.type).toBe("object");
-      expect(tool.inputSchema.required).toContain("paper");
+      expect(tool.inputSchema.required).toContain(tool.name === "search_papers" ? "from" : "paper");
     }
   });
 });
@@ -202,6 +203,33 @@ describe("tools/call", () => {
     const missing = await call("equation", { paper: "1706.03762", anchor: "E9" });
     expect(missing.isError).toBe(true);
     expect(textOf(missing)).toContain('No equation "E9"');
+  });
+});
+
+describe("search_papers", () => {
+  it("lists papers by date and returns a cursor for the next page", async () => {
+    const first = jsonOf(
+      await call("search_papers", { from: "2026-09-01", to: "2026-09-30", category: "cs.CL" }),
+    );
+    expect(first).toMatchObject({ from: "2026-09-01", to: "2026-09-30" });
+    expect(first.papers.map((p: any) => p.id)).toEqual(["2609.00002"]);
+    expect(first.next).toBeUndefined();
+    expect(first.cursor).toBe("2026-09-02T09:00:00.000Z_2609.00002");
+
+    const second = jsonOf(
+      await call("search_papers", { from: "2026-09-01", to: "2026-09-30", cursor: first.cursor }),
+    );
+    expect(second.papers.map((p: any) => p.id)).toEqual(["2609.00001"]);
+    expect(second.cursor).toBeUndefined();
+  });
+
+  it("validates dates before calling the edge", async () => {
+    const { result, error } = await rpc(
+      "tools/call",
+      { name: "search_papers", arguments: { from: "Sept 1", to: "2026-09-30" } },
+      "search_papers",
+    );
+    expect(error ?? result?.isError).toBeTruthy();
   });
 });
 

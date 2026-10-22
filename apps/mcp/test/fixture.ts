@@ -232,6 +232,34 @@ export const fakeEdge = (request: Request): Response => {
       "application/problem+json",
     );
   }
+  if (url.pathname === "/papers.json") {
+    const cursor = url.searchParams.get("cursor");
+    return json({
+      schema: 1,
+      from: url.searchParams.get("from"),
+      to: url.searchParams.get("to"),
+      coverage: { from: "2026-07-24" },
+      papers: [
+        {
+          id: cursor === null ? "2609.00002" : "2609.00001",
+          version: 1,
+          submittedAt: "2026-09-02T09:00:00.000Z",
+          updatedAt: "2026-09-02T09:00:00.000Z",
+          title: "A paper",
+          authors: "Ada Lovelace",
+          abstract: "An abstract.",
+          categories: ["cs.CL"],
+          primaryCategory: "cs.CL",
+          withdrawn: false,
+        },
+      ],
+      ...(cursor === null
+        ? {
+            next: `/papers.json?${url.searchParams.toString()}&cursor=2026-09-02T09%3A00%3A00.000Z_2609.00002`,
+          }
+        : {}),
+    });
+  }
   const rest = /^\/1706\.03762(?:v7)?(?<rest>\/.*|\.json)$/u.exec(url.pathname)?.groups?.["rest"];
   const wait = url.searchParams.get("wait");
   const documents: Record<string, unknown> = {

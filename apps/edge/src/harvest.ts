@@ -7,6 +7,13 @@ import { cacheTag } from "./http/headers.ts";
 export const MAX_PAGES = 50;
 const PURGE_BATCH = 30;
 
+/** Cron schedules; keep in sync with `crons` in `packages/infra/alchemy.run.ts`. */
+export const DAILY_CRON = "0 4 * * *";
+export const BACKFILL_CRON = "5 * * * *";
+
+/** First day of harvested metadata; `/papers.json` is complete from here (decision 55). */
+export const COVERAGE_FROM = "2026-07-24";
+
 /** Purge unversioned responses by `Cache-Tag` through the Workers Cache API, when present. */
 export const purgeTags = Effect.fn("purgeTags")(function* (
   ctx: ExecutionContext,
@@ -30,14 +37,8 @@ export const purgeTags = Effect.fn("purgeTags")(function* (
   }
 });
 
-/** Daily OAI-PMH metadata harvest of yesterday (§8, decision 24). */
-export const harvest = Effect.fn("harvest")(function* (
-  scheduledTime: number,
-  ctx: ExecutionContext,
-) {
-  const day = DateTime.formatIsoDate(
-    DateTime.subtract(DateTime.makeUnsafe(scheduledTime), { days: 1 }),
-  );
+/** OAI-PMH metadata harvest of one UTC datestamp day (§8, decision 24). */
+export const harvestDay = Effect.fn("harvestDay")(function* (day: string, ctx: ExecutionContext) {
   const db = yield* Db;
   const arxiv = yield* Arxiv;
   const run = yield* db.recordHarvestRun({ fromDate: day, untilDate: day });
@@ -53,16 +54,16 @@ export const harvest = Effect.fn("harvest")(function* (
         token === undefined ? { from: day, until: day } : { from: day, resumptionToken: token },
       );
       pages++;
-      for (const record of page.records) {
-        const result = yield* db.upsertFromOai(record).pipe(Effect.option);
-        if (result._tag === "None") {
-          failed++;
-          continue;
+      const results = yield* db.upsertManyFromOai(page.records);
+      records += results.length;
+      failed += page.records.length - results.length;
+      const versions = new Map(
+        page.records.map((r) => [r.id, new Set(r.versions.map((v) => v.version)).size]),
+      );
+      for (const { id, newVersions } of results) {
+        if (newVersions.length > 0 && newVersions.length < (versions.get(id) ?? 0)) {
+          updated.add(id);
         }
-        records++;
-        const versions = new Set(record.versions.map((v) => v.version)).size;
-        const { newVersions } = result.value;
-        if (newVersions.length > 0 && newVersions.length < versions) updated.add(record.id);
       }
       token = page.resumptionToken;
     } while (token !== undefined && pages < MAX_PAGES);
@@ -90,3 +91,27 @@ export const harvest = Effect.fn("harvest")(function* (
   );
   yield* Effect.logInfo("Harvest finished", { day, pages, records, failed, updated: updated.size });
 });
+
+const daysBefore = (scheduledTime: number, days: number) =>
+  DateTime.formatIsoDate(DateTime.subtract(DateTime.makeUnsafe(scheduledTime), { days }));
+
+/**
+ * Harvest the newest day since `COVERAGE_FROM` without a complete run, if any: yesterday just
+ * after midnight, then missed or older days (decision 55).
+ */
+export const backfill = Effect.fn("backfill")(function* (
+  scheduledTime: number,
+  ctx: ExecutionContext,
+) {
+  const done = new Set(yield* Db.use((db) => db.completedHarvestDays(COVERAGE_FROM)));
+  let days = 1;
+  while (done.has(daysBefore(scheduledTime, days))) days++;
+  const day = daysBefore(scheduledTime, days);
+  if (day >= COVERAGE_FROM) yield* harvestDay(day, ctx);
+});
+
+/** One day per invocation; the daily run takes today, which holds last night's announcement. */
+export const scheduled = (controller: ScheduledController, ctx: ExecutionContext) =>
+  controller.cron === BACKFILL_CRON
+    ? backfill(controller.scheduledTime, ctx)
+    : harvestDay(daysBefore(controller.scheduledTime, 0), ctx);

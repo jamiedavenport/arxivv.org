@@ -2,6 +2,7 @@ import {
   FiguresJson,
   Outline,
   PaperJson,
+  PapersJson,
   Problem,
   ReferencesJson,
   type PaperRef,
@@ -31,6 +32,14 @@ export interface Section {
   readonly markdown: string;
 }
 
+export type PapersQuery = {
+  readonly from: string;
+  readonly to: string;
+  readonly category?: string | undefined;
+  readonly limit?: number | undefined;
+  readonly cursor?: string | undefined;
+};
+
 export const refPath = (ref: PaperRef): string =>
   ref.version === undefined ? ref.id : `${ref.id}v${ref.version}`;
 
@@ -45,6 +54,7 @@ export class Edge extends Context.Service<
     readonly references: (ref: PaperRef) => Effect.Effect<ReferencesJson, EdgeError>;
     readonly figures: (ref: PaperRef) => Effect.Effect<FiguresJson, EdgeError>;
     readonly section: (ref: PaperRef, anchor: string) => Effect.Effect<Section, EdgeError>;
+    readonly papers: (query: PapersQuery) => Effect.Effect<PapersJson, EdgeError>;
   }
 >()("arxivv-mcp/Edge") {
   static readonly layer = (binding: Fetcher): Layer.Layer<Edge> => {
@@ -86,6 +96,16 @@ export class Edge extends Context.Service<
       outline: (ref, options) => json(Outline, `/${refPath(ref)}/outline.json${query(options)}`),
       references: (ref) => json(ReferencesJson, `/${refPath(ref)}/references.json`),
       figures: (ref) => json(FiguresJson, `/${refPath(ref)}/figures.json`),
+      papers: ({ from, to, category, limit, cursor }) => {
+        const params = new URLSearchParams({
+          from,
+          to,
+          ...(category === undefined ? {} : { category }),
+          ...(limit === undefined ? {} : { limit: String(limit) }),
+          ...(cursor === undefined ? {} : { cursor }),
+        });
+        return json(PapersJson, `/papers.json?${params.toString()}`);
+      },
       section: (ref, anchor) =>
         request(`/${refPath(ref)}/sections/${encodeURIComponent(anchor)}.md`).pipe(
           Effect.flatMap((response) =>
