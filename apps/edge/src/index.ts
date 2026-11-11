@@ -4,12 +4,6 @@ import { Cause, Effect, Option, type Tracer } from "effect";
 import { Hono, type Context } from "hono";
 import { scheduled } from "./harvest.ts";
 import { errorHeaders, handlePaper } from "./http/handler.ts";
-import {
-  INDEPENDENCE_NOTICE,
-  landingHtml,
-  landingMarkdown,
-  prefersMarkdown,
-} from "./http/landing.ts";
 import { listPapers } from "./http/papers.ts";
 import { ApiError, problem, problemResponse } from "./http/problems.ts";
 import { forward, proxyToArxiv } from "./http/proxy.ts";
@@ -47,6 +41,9 @@ const run = (c: Context<AppEnv>, effect: Effect.Effect<Response, ApiError, EdgeS
   );
 };
 
+const INDEPENDENCE_NOTICE =
+  "arXivv is an independent experiment and is not affiliated with, endorsed by, or operated by arXiv or Cornell University. The name was chosen for convenience: swap one letter in an arXiv URL. arXiv is a registered trademark of Cornell University.";
+
 const LLMS_TXT = `# arXivv
 
 > The missing data layer for arXiv, built for AI and LLMs.
@@ -66,6 +63,8 @@ Every other arXiv path works unchanged (drop-in proxy).
 - OpenAPI: https://arxivv.org/openapi.json
 - MCP: https://arxivv.org/mcp
 `;
+
+const DOCS_URL = "https://docs.arxivv.org/";
 
 const app = new Hono<AppEnv>();
 
@@ -161,14 +160,11 @@ app.get("/openapi.json", (c) =>
 );
 app.get("/health", (c) => c.json({ ok: true, version: c.env.ARXIVV_VERSION }));
 
-// The root of arxivv.org (and workers.dev) is ours; alias hosts keep proxying arXiv's root.
-// `private`: Workers Cache ignores the hostname, so `/` must stay out of it (decision 54).
+// The root of arxivv.org (and workers.dev) redirects to the docs; alias hosts keep proxying
+// arXiv's root. `private`: Workers Cache ignores the hostname (decisions 54, 57).
 app.get("/", async (c, next) => {
   if (upstreamHost(new URL(c.req.url).hostname) !== "arxiv.org") return next();
-  const headers = { "Cache-Control": "private, max-age=3600", Vary: "Accept" };
-  return prefersMarkdown(c.req.header("Accept"))
-    ? c.text(landingMarkdown(), 200, { ...headers, "Content-Type": "text/markdown; charset=utf-8" })
-    : c.html(landingHtml(), 200, headers);
+  return c.body(null, 302, { Location: DOCS_URL, "Cache-Control": "private, max-age=3600" });
 });
 app.get("/llms.txt", (c) =>
   c.text(LLMS_TXT, 200, {

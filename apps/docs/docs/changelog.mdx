@@ -7,6 +7,8 @@ sidebar:
 
 ## Unreleased
 
+- `https://arxivv.org/` redirects (302) to these docs instead of serving its own page. Alias hosts still proxy arXiv's root.
+- The docs site uses [OpenPanel](https://openpanel.dev) for page analytics. The API and MCP server are not tracked.
 - New `/papers.json?from=&to=` (`PapersJson`): papers first submitted between two dates, newest first, with metadata and abstracts. Optional `category`, `limit` and `cursor`. Complete from 2026-07-24.
 - New MCP tool `search_papers` with the same parameters.
 - New error code `invalid-query` (400) for bad query parameters.

@@ -56,11 +56,13 @@ adding a new entry that supersedes it.
 | 49  | 2026-10-14 | Flat migrations directory                          | Accepted          |
 | 50  | 2026-10-14 | Hyperdrive query cache off                         | Accepted          |
 | 51  | 2026-10-14 | Production launch notes                            | Accepted          |
-| 52  | 2026-10-15 | Root page and independence notice                  | Accepted          |
+| 52  | 2026-10-15 | Root page and independence notice                  | Amended by 57     |
 | 53  | 2026-10-15 | Response cache resets on deploy                    | Accepted          |
 | 54  | 2026-10-20 | Host-dependent responses stay out of Workers Cache | Accepted          |
 | 55  | 2026-10-22 | Papers by date, from a harvested window            | Amended by 56     |
 | 56  | 2026-10-22 | Backfill five days per run                         | Accepted          |
+| 57  | 2026-11-11 | Root redirects to the docs                         | Accepted          |
+| 58  | 2026-11-11 | OpenPanel analytics on the docs site               | Accepted          |
 
 ## 1. Drop-in API + own formats
 
@@ -777,3 +779,30 @@ newest first, instead of one.
 records (datestamp 2026-10-21). Five days fit easily in the hourly cron's
 15-minute limit, and the 90-day window fills in about 18 hours instead of
 about 4 days.
+
+## 57. Root redirects to the docs
+
+Amends decision 52: `GET /` on `arxivv.org` (and workers.dev) answers `302` to
+`https://docs.arxivv.org/` instead of serving its own landing page. The
+Markdown variant is gone. Alias hosts still proxy their root.
+
+- The redirect is `Cache-Control: private, max-age=3600` (decision 54).
+- The independence notice and arXiv's acknowledgement stay on the docs home
+  page, the docs "About and independence" page, `llms.txt` and the README.
+
+**Why:** the landing page repeated the docs home page, so there were two pages
+to keep in step. The docs home page leads with the same notice, so a visitor
+still sees it first. `302`, not `301`, so the root can become a page again.
+
+## 58. OpenPanel analytics on the docs site
+
+`docs.arxivv.org` loads OpenPanel's script tag through Blume's `script()`
+analytics adapter: screen views, outgoing links and `data-track` attributes.
+The edge and MCP Workers are not tracked.
+
+- The client ID is public (it ships in the page) and lives in
+  `apps/docs/blume.config.ts`.
+- Blume emits analytics in production builds only.
+
+**Why:** there was no view of docs traffic. Blume has no OpenPanel adapter, so
+the install snippet goes in as two `script()` entries.
