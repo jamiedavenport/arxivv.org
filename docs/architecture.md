@@ -512,10 +512,8 @@ in `waitUntil`. Span attributes: `arxiv.id`, `arxiv.version`, `arxivv.format`,
 
 ## 12. CI/CD
 
-- `ci.yml` on pull requests: `mise install`, `bun install --frozen-lockfile`,
+- `ci.yml` on pull requests and pushes to `main`: `mise install`, `bun install --frozen-lockfile`,
   `bun run lint`, `bun run format:check`, `bun run typecheck`, `bun run test`.
-- `deploy.yml` on push to `main`: the same checks, then
-  `bun alchemy deploy --stage prod --yes` in the `production` GitHub environment
-  with `id-token: write`, `INFISICAL_IDENTITY_ID` from repo variables,
-  `INFISICAL_OIDC_AUDIENCE=https://github.com/jamiedavenport`, `CI=true`,
-  `concurrency: deploy-prod`.
+- Deploys are manual (decision 59): `bun run build --filter=arxivv-docs`, then
+  `bun run deploy`, from a machine with the Infisical profile. There is no
+  deploy workflow.

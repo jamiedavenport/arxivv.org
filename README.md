@@ -168,7 +168,7 @@ plus results give us leaderboards that are hard to replicate.
 mise install && bun install
 bun run typecheck && bun run test && bun run lint
 bun run plan      # Alchemy plan for prod (needs the Infisical profile, see packages/infra/README.md)
-bun run deploy    # or push to main: CI deploys via OIDC
+bun run build --filter=arxivv-docs && bun run deploy   # deploys are manual; CI only runs checks
 ```
 
 Layout: `apps/{edge,pipeline,mcp,docs}`, `packages/{schema,tree,arxiv,db,infra}`.

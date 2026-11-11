@@ -9,7 +9,9 @@ before changing anything.
 - `mise install` then `bun install` on a fresh checkout.
 - `bun run typecheck` / `bun run test` / `bun run lint` / `bun run format` (root, via Turbo/oxc).
 - Per package: `bun run --filter @arxivv/<name> test`.
-- Deploy: `bun run deploy` (Alchemy, stage `prod`). Never use Wrangler to deploy.
+- Deploy: manually, with `bun run build --filter=arxivv-docs` then `bun run deploy`
+  (Alchemy, stage `prod`). Pushing to `main` runs CI checks only; nothing deploys
+  from GitHub Actions (decision 59). Never use Wrangler to deploy.
 
 ## Rules
 

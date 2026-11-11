@@ -63,6 +63,7 @@ adding a new entry that supersedes it.
 | 56  | 2026-10-22 | Backfill five days per run                         | Accepted          |
 | 57  | 2026-11-11 | Root redirects to the docs                         | Accepted          |
 | 58  | 2026-11-11 | OpenPanel analytics on the docs site               | Accepted          |
+| 59  | 2026-11-11 | Manual deploys                                     | Accepted          |
 
 ## 1. Drop-in API + own formats
 
@@ -806,3 +807,15 @@ The edge and MCP Workers are not tracked.
 
 **Why:** there was no view of docs traffic. Blume has no OpenPanel adapter, so
 the install snippet goes in as two `script()` entries.
+
+## 59. Manual deploys
+
+Amends decisions 35 and 46 for CI: the `deploy.yml` workflow is removed.
+Production deploys run by hand: `bun run build --filter=arxivv-docs`, then
+`bun run deploy`, using the local Infisical profile. `ci.yml` still runs lint,
+format, typecheck and tests on pull requests and pushes to `main`.
+
+**Why:** the workflow had not deployed since 2026-10-20, first because of
+GitHub billing and then because Infisical rejected the Actions OIDC subject.
+For one maintainer, a local deploy is less to keep working than the OIDC
+trust between GitHub and Infisical.
